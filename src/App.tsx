@@ -71,7 +71,8 @@ function App() {
   const [openComments, setOpenComments] = useState<number | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ postId: number; recipient: string } | null>(null);
   const [giftHistory, setGiftHistory] = useState<string[]>([]);
-  const [subscriptions, setSubscriptions] = useState<string[]>([]);\n  const [commissionedPairs, setCommissionedPairs] = useState<string[]>([]);
+  const [subscriptions, setSubscriptions] = useState<string[]>([]);
+  const [commissionedPairs, setCommissionedPairs] = useState<string[]>([]);
   const [region, setRegion] = useState("Malawi");
   const [priceTier, setPriceTier] = useState<"entry" | "supporter" | "premium">("supporter");
   const [annual, setAnnual] = useState(false);
