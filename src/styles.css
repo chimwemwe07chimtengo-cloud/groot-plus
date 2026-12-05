@@ -222,3 +222,36 @@
   .section-heading-row h2{font-size:12px}
   .listing-meta{gap:7px}
 }
+
+
+/* Sidebar identity and five-destination mobile dock */
+.sidebar-profile{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 9px;margin:0 0 13px;background:#f5f8ff;border:1px solid #e8eef9;border-radius:12px;color:#34435d}
+.sidebar-profile>.avatar{width:42px;height:42px;border-radius:50%}
+.sidebar-profile-copy{display:grid;gap:4px;min-width:0;flex:1}
+.sidebar-profile-copy strong{font-size:10px;color:#263752;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-profile-copy small{font-size:8px;color:#8795aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-profile>svg{color:#93a0b2;flex-shrink:0}
+.video-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.video-preview-card{min-width:0;background:#fff;border:1px solid #edf0f5;border-radius:12px;padding:10px;display:grid;gap:7px}
+.video-placeholder{height:145px;border-radius:9px;background:linear-gradient(145deg,#1c3972,#3d73d7);color:#dce8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.video-placeholder-alt{background:linear-gradient(145deg,#315b65,#66a88e)}
+.video-placeholder span{font-size:8px;letter-spacing:1px;font-weight:700}
+.video-preview-card>strong{font-size:10px;color:#34435d}
+.video-preview-card>small{font-size:8px;color:#93a0b2}
+.dark-mode .sidebar-profile{background:#202f46;border-color:#34445e}
+.dark-mode .sidebar-profile-copy strong,.dark-mode .video-preview-card>strong{color:#e4ebf8}
+.dark-mode .sidebar-profile-copy small,.dark-mode .sidebar-profile>svg,.dark-mode .video-preview-card>small{color:#a4b2c7}
+.dark-mode .video-preview-card{background:#182338;border-color:#29364b}
+@media(max-width:760px){
+  .sidebar-profile{padding:10px;margin-bottom:16px}
+  .mobile-dock{display:flex;justify-content:space-around}
+  .mobile-dock button{flex:1;min-width:0;padding:6px 2px;gap:4px;font-size:8px}
+  .mobile-dock button svg{width:19px;height:19px}
+  .video-preview-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .video-placeholder{height:112px}
+}
+@media(max-width:390px){
+  .sidebar-profile-copy strong{font-size:9px}
+  .mobile-dock button{font-size:7px}
+  .mobile-dock button svg{width:18px;height:18px}
+}
