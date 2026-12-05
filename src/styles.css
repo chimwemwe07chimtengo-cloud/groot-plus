@@ -313,7 +313,6 @@
 .gift-option{border:1px solid #e9edf4;background:#fbfcff;border-radius:10px;padding:12px 5px;display:grid;justify-items:center;gap:5px;color:#34435d}
 .gift-option strong{font-size:25px}.gift-option span{font-size:9px;font-weight:700}.gift-option small{font-size:8px;color:#8996a9}
 .muted-note{display:block;font-size:8px;line-height:1.55;color:#929eb0;margin-top:10px}
-.mon etisation-page{display:grid;gap:12px}
 .monetisation-page{display:grid;gap:12px}
 .monetisation-page .settings-card{padding:16px}
 .monetisation-page .settings-card h2{margin:0 0 5px}
