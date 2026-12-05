@@ -56,3 +56,17 @@ npm run preview
 ## Status
 
 Early frontend foundation — not production-ready and not yet connected to real accounts or a database.
+
+
+## Supabase setup (required to activate accounts)
+
+1. Create a Supabase project and copy its Project URL and publishable/anon key.
+2. Add these Vercel environment variables for Production and Preview:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. Run `supabase/migrations/202612050001_initial_schema.sql` in the Supabase SQL Editor.
+4. In Supabase Authentication, enable email and phone providers and configure your SMS provider.
+5. Configure Google, Facebook and X (Twitter) OAuth credentials in Supabase and add the deployed Grootplus URL to the allowed redirect URLs.
+6. Instagram is displayed as a future option; it is not configured as a general Supabase OAuth provider.
+
+The current frontend includes an account-entry flow and database schema foundation. Posts, video uploads/streaming, messaging, notifications, job publishing and moderation still need to be connected to database queries, secure storage and operational services before this is a fully live social network. Never commit service-role keys or payment secrets to this repository.
