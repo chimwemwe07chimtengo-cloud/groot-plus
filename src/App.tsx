@@ -34,7 +34,9 @@ const videos = [
 ];
 
 const suggestedPeople = demoAccounts.filter(account => account.id !== "horizon");
-const giftRegionalPrices: Record<string, number[]> = { Malawi: [200, 500, 1000, 2000, 5000, 10000], "South Africa": [2, 5, 10, 20, 50, 100], "United States": [0.2, 0.5, 1, 2, 5, 10], "United Kingdom": [0.2, 0.5, 1, 2, 5, 10] };\n\nconst giftItems: GiftItem[] = [
+const giftRegionalPrices: Record<string, number[]> = { Malawi: [200, 500, 1000, 2000, 5000, 10000], "South Africa": [2, 5, 10, 20, 50, 100], "United States": [0.2, 0.5, 1, 2, 5, 10], "United Kingdom": [0.2, 0.5, 1, 2, 5, 10] };
+
+const giftItems: GiftItem[] = [
   { name: "Star", emoji: "⭐", price: 200 },
   { name: "Heart", emoji: "❤️", price: 500 },
   { name: "Gift", emoji: "🎁", price: 1000 },
@@ -87,7 +89,8 @@ function App() {
   const account = demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
-  const displayedPrice = annual ? Math.round(Number(suggestedPrice) * 10) : suggestedPrice;\n  function giftPriceLabel(item: GiftItem) { const amount = giftRegionalPrices[region][giftItems.findIndex(gift => gift.name === item.name)]; return region === "Malawi" ? "MK " + amount.toLocaleString() : prices.symbol + amount.toFixed(region === "United States" || region === "United Kingdom" ? 2 : 0); }
+  const displayedPrice = annual ? Math.round(Number(suggestedPrice) * 10) : suggestedPrice;
+  function giftPriceLabel(item: GiftItem) { const amount = giftRegionalPrices[region][giftItems.findIndex(gift => gift.name === item.name)]; return region === "Malawi" ? "MK " + amount.toLocaleString() : prices.symbol + amount.toFixed(region === "United States" || region === "United Kingdom" ? 2 : 0); }
   const filteredPosts = useMemo(() => posts.filter(post => [post.author, post.body, post.tag].join(" ").toLowerCase().includes(query.toLowerCase())), [posts, query]);
   const savedPosts = posts.filter(post => saved.includes(post.id));
 
