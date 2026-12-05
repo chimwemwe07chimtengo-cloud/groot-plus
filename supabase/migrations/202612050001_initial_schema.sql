@@ -92,10 +92,48 @@ create policy "Users delete own posts" on public.posts for delete to authenticat
 create policy "Follow relationships visible to participants" on public.follows for select to authenticated using (follower_id = auth.uid() or following_id = auth.uid());
 create policy "Users follow as themselves" on public.follows for insert to authenticated with check (follower_id = auth.uid());
 create policy "Users unfollow as themselves" on public.follows for delete to authenticated using (follower_id = auth.uid());
-create policy "Likes visible to signed-in users" on public.post_likes for select to authenticated using (true);
+create policy "Likes visible on viewable posts" on public.post_likes
+for select to authenticated
+using (
+  exists (
+    select 1 from public.posts p
+    where p.id = post_likes.post_id
+      and (
+        p.visibility = 'public'
+        or p.author_id = auth.uid()
+        or (
+          p.visibility = 'followers'
+          and exists (
+            select 1 from public.follows f
+            where f.follower_id = auth.uid()
+              and f.following_id = p.author_id
+          )
+        )
+      )
+  )
+);
 create policy "Users like as themselves" on public.post_likes for insert to authenticated with check (user_id = auth.uid());
 create policy "Users remove own likes" on public.post_likes for delete to authenticated using (user_id = auth.uid());
-create policy "Comments visible to signed-in users" on public.comments for select to authenticated using (true);
+create policy "Comments visible on viewable posts" on public.comments
+for select to authenticated
+using (
+  exists (
+    select 1 from public.posts p
+    where p.id = comments.post_id
+      and (
+        p.visibility = 'public'
+        or p.author_id = auth.uid()
+        or (
+          p.visibility = 'followers'
+          and exists (
+            select 1 from public.follows f
+            where f.follower_id = auth.uid()
+              and f.following_id = p.author_id
+          )
+        )
+      )
+  )
+);
 create policy "Users create own comments" on public.comments for insert to authenticated with check (author_id = auth.uid());
 create policy "Users edit own comments" on public.comments for update to authenticated using (author_id = auth.uid()) with check (author_id = auth.uid());
 create policy "Users delete own comments" on public.comments for delete to authenticated using (author_id = auth.uid());
