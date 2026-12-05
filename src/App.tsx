@@ -114,7 +114,7 @@ function App() {
           <nav className="main-nav">
             {navItems.map(({label, icon: Icon}) => (
               <button key={label} className={section === label ? "nav-item active" : "nav-item"} onClick={() => choose(label)}>
-                <Icon size={19}/><span>{label}</span>{label === "Messages" && <em>2</em>}
+                <Icon size={19}/><span>{label}</span>
               </button>
             ))}
           </nav>
