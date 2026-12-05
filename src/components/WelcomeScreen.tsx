@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Leaf, ArrowRight } from "lucide-react";
 
-type Props = { onContinue: () => void; returningUser: boolean };
+type Props = { onContinue: () => void; returningUser: boolean; showGetStarted: boolean };
 
-export default function WelcomeScreen({ onContinue, returningUser }: Props) {
+export default function WelcomeScreen({ onContinue, returningUser, showGetStarted }: Props) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export default function WelcomeScreen({ onContinue, returningUser }: Props) {
       </div>
       <div className={"welcome-wordmark" + (ready ? " visible" : "")}>Groot<span>plus</span></div>
       <p className={"welcome-slogan" + (ready ? " visible" : "")}>Your world, open.</p>
-      {!returningUser && <button className={"welcome-continue" + (ready ? " visible" : "")} onClick={onContinue}>Get started <ArrowRight size={17}/></button>}
+      {showGetStarted && <button className={"welcome-continue" + (ready ? " visible" : "")} onClick={onContinue}>Get started <ArrowRight size={17}/></button>}
     </div>
     <span className="welcome-copyright">© 2026 Grootplus</span>
   </main>;
