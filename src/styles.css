@@ -370,3 +370,5 @@
   .video-page{grid-template-columns:1fr 1fr}
   .earnings-card strong{font-size:15px}
 }
+
+.text-action{border:0;background:none;color:#386bc9;font-size:8px;font-weight:700;padding:4px 0}.dark-mode .text-action{color:#a9c4ff}
