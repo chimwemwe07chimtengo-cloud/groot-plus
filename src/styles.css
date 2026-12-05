@@ -569,3 +569,19 @@ body{font-size:16px}
 .auth-terms{text-align:center;color:#9aa5b5;font-size:10px;line-height:1.6;margin:17px 0 10px}.auth-preview{display:block;margin:0 auto;border:0;background:none;color:#2864e8;font-size:11px;font-weight:700;padding:6px}
 .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){.auth-card{padding:24px 20px}.video-feed-media{height:clamp(230px,90vw,420px)}.video-feed-copy{padding:13px}.video-feed-actions{justify-content:space-between;gap:8px}.video-feed-actions button{font-size:10px;gap:5px}}
+
+/* Animated brand welcome */
+.welcome-screen{min-height:100vh;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 44%,#edf4ff 0,#f7faff 42%,#fff 78%)}
+.welcome-center{display:grid;justify-items:center;text-align:center;padding:30px}
+.welcome-brand-mark{width:112px;height:112px;border-radius:32px;background:#edf3ff;color:#225ee2;display:grid;place-items:center;position:relative;box-shadow:0 18px 55px #2864e81a}
+.welcome-g{font:800 76px Manrope,sans-serif;letter-spacing:-8px;opacity:0;transform:translateY(12px) scale(.88);animation:welcomeIn .42s ease-out .08s forwards}
+.welcome-plus{position:absolute;font:700 34px Manrope,sans-serif;right:13px;bottom:11px;opacity:0;transform:scale(.6);animation:welcomeIn .38s ease-out .68s forwards}
+.welcome-leaf{position:absolute;top:10px;right:15px;color:#5ab58e;opacity:0;transform:translateY(7px) rotate(-25deg);animation:welcomeIn .4s ease-out 1.28s forwards}
+.welcome-wordmark{font:800 30px Manrope,sans-serif;letter-spacing:-1.5px;color:#172744;margin-top:22px;opacity:0;transform:translateY(9px);transition:opacity .42s ease,transform .42s ease}
+.welcome-wordmark span{color:#2864e8}
+.welcome-slogan{font-size:14px;letter-spacing:.5px;color:#7d8ba2;margin:8px 0 0;opacity:0;transform:translateY(8px);transition:opacity .4s ease .15s,transform .4s ease .15s}
+.welcome-wordmark.visible,.welcome-slogan.visible,.welcome-continue.visible{opacity:1;transform:translateY(0)}
+.welcome-continue{display:flex;align-items:center;gap:9px;margin-top:28px;border:0;border-radius:11px;padding:12px 18px;background:#2864e8;color:#fff;font-size:13px;font-weight:700;opacity:0;transform:translateY(8px);transition:opacity .4s ease .25s,transform .4s ease .25s}
+.welcome-copyright{position:absolute;bottom:24px;color:#a4afbf;font-size:10px}
+@keyframes welcomeIn{to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.welcome-g,.welcome-plus,.welcome-leaf{animation:none;opacity:1;transform:none}.welcome-wordmark,.welcome-slogan,.welcome-continue{transition:none;opacity:1;transform:none}}
