@@ -1,10 +1,30 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import AuthScreen from "./components/AuthScreen";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./styles.css";
 
+function Root() {
+  const [sessionReady, setSessionReady] = useState(!isSupabaseConfigured);
+  const [session, setSession] = useState<unknown>(null);
+  const [preview, setPreview] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setSessionReady(true);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  if (isSupabaseConfigured && !sessionReady) return <div className="auth-shell">Loading your account…</div>;
+  if (isSupabaseConfigured && !session && !preview) return <AuthScreen onPreview={() => setPreview(true)} />;
+  return <App />;
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
+  <React.StrictMode><Root /></React.StrictMode>,
 );
