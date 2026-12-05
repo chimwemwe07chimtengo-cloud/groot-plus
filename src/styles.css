@@ -435,3 +435,63 @@
  .mobile-menu svg{width:19px}
  .top-actions{gap:5px}
 }
+
+
+/* Readability refresh, shared promotion feed and full-screen mobile navigation */
+.mix-bar i:nth-child(1){width:57%;background:#2864e8}
+.mix-bar i:nth-child(2){width:17.1%;background:#22a58a}
+.mix-bar i:nth-child(3){width:11.4%;background:#e4a33b}
+.mix-bar i:nth-child(4){width:9.5%;background:#8d70ce}
+.mix-bar i:nth-child(5){width:5%;background:#d39b32}
+.mix-legend span:nth-child(5) b{background:#d39b32}
+.home-boost-card{margin:2px 0}
+.event-boosted{border-color:#e4c77e;background:linear-gradient(120deg,#fffdf7,#fff)}
+.dark-mode .event-boosted{background:linear-gradient(120deg,#332f22,#202b40);border-color:#796338}
+@media(max-width:760px){
+ .sidebar.sidebar-open{inset:0;top:0;left:0;width:100vw;height:100dvh;max-height:100dvh;z-index:100;background:#fff;padding:18px 20px 28px;overflow-y:auto;box-shadow:none}
+ .sidebar-overlay-head{display:flex;align-items:center;justify-content:space-between;padding:2px 0 16px;margin-bottom:12px;border-bottom:1px solid var(--line);font:800 20px Manrope;color:var(--navy)}
+ .sidebar-close{width:42px;height:42px;border:0;border-radius:12px;background:#edf3ff;color:#2864e8;display:grid;place-items:center}
+ .dark-mode .sidebar.sidebar-open{background:#182338}
+ .dark-mode .sidebar-overlay-head{color:#e4ebf8;border-color:#29364b}
+ .mobile-dock{justify-content:space-between;padding-left:3px;padding-right:3px}
+ .mobile-dock button{font-size:10px;gap:4px}
+ .mobile-dock button svg{width:20px;height:20px}
+}
+@media(min-width:761px){.sidebar-overlay-head{display:none}}
+/* Larger, more comfortable typography across the interface */
+body{font-size:16px}
+.page-heading h1{font-size:28px}
+.page-heading p,.banner-copy p,.post-body,.composer-top textarea{font-size:14px}
+.nav-item{font-size:14px;height:46px}
+.sidebar-label{font-size:11px}
+.brand-name{font-size:22px}
+.searchbox input{font-size:14px}
+.top-profile{font-size:14px}
+.post-author strong{font-size:13px}
+.post-author span,.post-time{font-size:11px}
+.post-body{line-height:1.7}
+.post-tag,.post-action,.feed-tabs button,.filter-button{font-size:12px}
+.stream-label{font-size:11px}
+.stream-label span{font-size:10px}
+.feed-mix-head strong{font-size:13px}
+.feed-mix-head span,.mix-legend span{font-size:11px}
+.primary-button,.outline-button,.job-actions button{font-size:12px}
+.job-listing h3{font-size:15px}
+.job-listing>strong,.job-meta span{font-size:12px}
+.boost-package strong{font-size:12px}
+.boost-package b{font-size:15px}
+.boost-package small{font-size:11px}
+.payment-method-list button{font-size:12px}
+.side-card-heading h3{font-size:13px}
+.suggestion strong{font-size:12px}
+.suggestion span,.suggestion small{font-size:10px}
+@media(max-width:760px){
+ .page-heading h1{font-size:25px}
+ .page-heading p,.post-body,.composer-top textarea{font-size:14px}
+ .post-author strong{font-size:13px}
+ .post-author span{font-size:11px}
+ .nav-item{font-size:15px}
+ .brand-name{font-size:18px}
+ .mobile-dock button{font-size:10px}
+ .stream-label{font-size:11px}
+}
