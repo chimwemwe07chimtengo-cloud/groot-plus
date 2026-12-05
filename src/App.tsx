@@ -3,9 +3,9 @@ import {
   Bell, Bookmark, BriefcaseBusiness, CalendarDays, ChevronDown, Compass,
   Home, MessageCircle, MoreHorizontal, Plus, Search, Send, Sparkles,
   ThumbsUp, Users, X, Menu, ArrowUpRight, Hash, Globe2, Moon, Sun,
-  Settings, UserRound, Inbox, ShieldCheck, HelpCircle, LogOut, Paperclip,
-  Smile, Image, CircleCheck, Clock3, MapPin, Filter, Star, ChevronRight,
-  Mail, AtSign, Lock, Eye, SlidersHorizontal, CalendarCheck, BookmarkCheck
+  Settings, UserRound, Inbox, ShieldCheck, HelpCircle, Paperclip,
+  Smile, Clock3, MapPin, Filter, ChevronRight,
+  Mail, AtSign, Lock, Eye, CalendarCheck, BookmarkCheck
 } from "lucide-react";
 
 type Section = "Home" | "Discover" | "Messages" | "Communities" | "Events" | "Opportunities" | "Saved" | "Notifications" | "Profile" | "Settings" | "Help";
