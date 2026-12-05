@@ -29,9 +29,9 @@ function Root() {
     setScreen(session ? "app" : "auth");
   };
 
-  // Every fresh visit starts at the animated welcome page, including returning users.
+  // Returning signed-in users see the brand animation, then enter the homepage automatically.
   if (screen === "welcome") {
-    return <WelcomeScreen onContinue={continueFromWelcome} />;
+    return <WelcomeScreen onContinue={continueFromWelcome} returningUser={sessionReady && !!session} />;
   }
   if (screen === "app" || session) return <App />;
   return <AuthScreen onPreview={() => setScreen("app")} />;
