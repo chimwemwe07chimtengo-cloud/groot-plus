@@ -28,7 +28,7 @@ const initialChats: Chat[] = [
 ];
 
 const navGroups: { title: string; items: { label: Section; icon: typeof Home }[] }[] = [
-  { title: "YOUR SPACE", items: [{ label: "Home", icon: Home }, { label: "Discover", icon: Compass }, { label: "Messages", icon: MessageCircle }] },
+  { title: "YOUR SPACE", items: [{ label: "Home", icon: Home }, { label: "Messages", icon: MessageCircle }] },
   { title: "BUILD TOGETHER", items: [{ label: "Communities", icon: Users }, { label: "Events", icon: CalendarDays }, { label: "Opportunities", icon: BriefcaseBusiness }] },
   { title: "YOUR ACTIVITY", items: [{ label: "Saved", icon: Bookmark }, { label: "Notifications", icon: Bell }] },
   { title: "ACCOUNT", items: [{ label: "Profile", icon: UserRound }, { label: "Settings", icon: Settings }, { label: "Help", icon: HelpCircle }] }
@@ -109,8 +109,8 @@ function App() {
     <div className={"app-shell" + (darkMode ? " dark-mode" : "")}>
       <header className="topbar"><div className="topbar-inner">
         <button className="mobile-menu icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation"><Menu size={21}/></button>
-        <button className="brand" onClick={() => choose("Home")} aria-label="Groot Plus home"><Mark/><span className="brand-name">groot<span>plus</span></span></button>
-        <label className="searchbox"><Search size={17}/><input value={query} onChange={e => { setQuery(e.target.value); if (e.target.value) setSection("Discover"); }} placeholder="Search people, ideas and communities"/><kbd>⌘ K</kbd></label>
+        <button className="brand" onClick={() => choose("Home")} aria-label="Groot Plus home"><Mark/><span className="brand-name">Groot<span>plus</span></span></button>
+        <label className="searchbox"><Search size={17}/><input value={query} onChange={e => { setQuery(e.target.value); if (e.target.value) setSection("Home"); }} placeholder="Search people, ideas and communities"/><kbd>⌘ K</kbd></label>
         <div className="top-actions">
           <button className="icon-button notification-button" aria-label="Notifications" onClick={() => choose("Notifications")}><Bell size={19}/><b/></button>
           <button className="top-profile" onClick={() => choose("Profile")}><Avatar initials="CC" small/><span>Chimwemwe</span><ChevronDown size={15}/></button>
@@ -162,7 +162,7 @@ function App() {
 
         <aside className="right-column"><section className="side-card profile-card"><div className="profile-cover"><div className="cover-shape"/></div><Avatar initials="CC" color="blue"/><div className="profile-info"><strong>Chimwemwe Chimtengo</strong><span>Creative mind · Building possibilities</span></div><div className="profile-stats"><div><strong>{posts.length}</strong><span>Updates</span></div><div><strong>{joined.length}</strong><span>Communities</span></div><div><strong>{saved.length}</strong><span>Saved</span></div></div><button className="outline-button" onClick={() => choose("Profile")}>View your profile</button></section><section className="side-card"><div className="side-card-heading"><h3>Suggested communities</h3><button onClick={() => choose("Communities")}>See all</button></div>{communities.slice(0,2).map(c => <div className="suggestion" key={c.name}><div className={"suggestion-icon " + c.color}>{c.icon}</div><div><strong>{c.name}</strong><span>{c.category}</span><small>{c.members} members</small></div><button className="join-button" onClick={() => setJoined(current => current.includes(c.name) ? current.filter(x => x !== c.name) : [...current,c.name])}>{joined.includes(c.name) ? "Joined" : "Join"}</button></div>)}</section><section className="side-card opportunity-card"><div className="opportunity-icon"><BriefcaseBusiness size={18}/></div><div className="side-card-heading"><h3>Open doors</h3><span className="live-dot">Preview</span></div><p>Opportunities, events and collaborations designed to help good ideas move forward.</p><button onClick={() => choose("Opportunities")}>Explore opportunities <ArrowUpRight size={15}/></button></section><div className="right-footer">Made for possibility. <span>Groot Plus</span></div></aside>
       </div>
-      <nav className="mobile-dock">{[{label:"Home" as Section,icon:Home},{label:"Discover" as Section,icon:Compass},{label:"Messages" as Section,icon:MessageCircle},{label:"Profile" as Section,icon:UserRound}].map(({label,icon:Icon}) => <button key={label} className={section === label ? "dock-active" : ""} onClick={() => choose(label)}><Icon size={19}/><span>{label}</span></button>)}<button onClick={() => setMobileMenu(!mobileMenu)}><Menu size={19}/><span>More</span></button></nav>
+      <nav className="mobile-dock">{[{label:"Home" as Section,icon:Home},{label:"Messages" as Section,icon:MessageCircle},{label:"Profile" as Section,icon:UserRound}].map(({label,icon:Icon}) => <button key={label} className={section === label ? "dock-active" : ""} onClick={() => choose(label)}><Icon size={19}/><span>{label}</span></button>)}<button onClick={() => setMobileMenu(!mobileMenu)}><Menu size={19}/><span>More</span></button></nav>
     </div>
   );
 }
