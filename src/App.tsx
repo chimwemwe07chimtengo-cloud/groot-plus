@@ -75,6 +75,7 @@ function App() {
   const [posts, setPosts] = useState(initialPosts);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
   const [liked, setLiked] = useState<number[]>([]);
   const [saved, setSaved] = useState<number[]>([]);
   const [followed, setFollowed] = useState<string[]>([]);
@@ -168,7 +169,7 @@ function App() {
       <header className="topbar"><div className="topbar-inner">
         <button className="mobile-menu icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open menu"><Menu size={21}/></button>
         <button className="brand" onClick={() => choose("Home")} aria-label="Grootplus home"><span className="brand-mark"><b>G</b><i>✦</i></span><span className="brand-name">Groot<span>plus</span></span></button>
-        <label className="searchbox"><Search size={17}/><input value={query} onChange={event => { setQuery(event.target.value); if (event.target.value) setSection("Home"); }} placeholder="Search posts, people and ideas"/></label>
+        <div className={"searchbox" + (showSearch ? " search-open" : "")}>{showSearch ? <><Search size={18}/><input autoFocus value={query} onChange={event => { setQuery(event.target.value); if (event.target.value) setSection("Home"); }} onKeyDown={event => { if (event.key === "Escape") { setShowSearch(false); setQuery(""); } }} placeholder="Search posts, people and ideas"/><button className="search-close" onClick={() => { setShowSearch(false); setQuery(""); }} aria-label="Close search"><X size={16}/></button></> : <button className="search-trigger" onClick={() => setShowSearch(true)} aria-label="Open search"><Search size={20}/></button>}</div>
         <div className="top-actions">
           <button className="icon-button notification-button" onClick={() => choose("Notifications")} aria-label="Notifications"><Bell size={19}/></button>
           <div className="account-switcher">
