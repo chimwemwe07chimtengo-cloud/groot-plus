@@ -71,7 +71,7 @@ function App() {
   const [openComments, setOpenComments] = useState<number | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ postId: number; recipient: string } | null>(null);
   const [giftHistory, setGiftHistory] = useState<string[]>([]);
-  const [subscriptions, setSubscriptions] = useState<string[]>([]);
+  const [subscriptions, setSubscriptions] = useState<string[]>([]);\n  const [commissionedPairs, setCommissionedPairs] = useState<string[]>([]);
   const [region, setRegion] = useState("Malawi");
   const [priceTier, setPriceTier] = useState<"entry" | "supporter" | "premium">("supporter");
   const [annual, setAnnual] = useState(false);
@@ -105,13 +105,19 @@ function App() {
       setSubscriptions(current => current.filter(item => item !== handle));
       setNotice("Demo subscription cancelled locally. No payment was taken.");
     } else {
+      const relationship = activeAccountId + ":" + handle;
       setSubscriptions(current => [...current, handle]);
-      setNotice("Demo subscription activated locally. No payment was taken and no creator was paid.");
+      if (commissionedPairs.includes(relationship)) {
+        setNotice("Demo subscription reactivated. No second 5% commission is applied to this account relationship.");
+      } else {
+        setCommissionedPairs(current => [...current, relationship]);
+        setNotice("Demo first subscription: 5% commission recorded once for Grootplus; 95% for the creator before provider fees and taxes. No money moved.");
+      }
     }
   }
   function sendGift(item: GiftItem) {
     if (!giftTarget) return;
-    setGiftHistory(current => [item.emoji + " " + item.name + " to " + giftTarget.recipient, ...current]);
+    setGiftHistory(current => [item.emoji + " " + item.name + " (" + giftPriceLabel(item) + ") to " + giftTarget.recipient, ...current]);
     setNotice("Demo gift sent. No money was collected; gifts carry 0% Grootplus commission in the proposed model.");
     setGiftTarget(null);
   }
@@ -200,7 +206,7 @@ function App() {
             <div className="preview-disclaimer"><strong><Sparkles size={14}/> Monetisation preview</strong><p>All balances, prices, gifts, subscriptions and boosts below are simulations. No payments or payouts are active.</p></div>
             <div className="earnings-grid"><div className="earnings-card"><span>Demo earnings balance</span><strong>{region === "Malawi" ? "MK 12,450" : prices.symbol + " 24.90"}</strong><small>Illustrative only</small></div><div className="earnings-card"><span>Supporters</span><strong>24</strong><small>Sample audience</small></div><div className="earnings-card"><span>Gifts received</span><strong>{giftHistory.length}</strong><small>Local demo actions</small></div></div>
             <section className="settings-card"><div className="card-title-row"><div><h2>Subscriptions on your profile</h2><p>Let people support your work through monthly or annual memberships.</p></div><span className="demo-pill">DEMO</span></div><div className="setting-toggle-row"><div><strong>Enable subscription offer</strong><span>Preview a paid membership on your profile.</span></div><button className={"theme-switch-button" + (ownSubscriptionEnabled ? " enabled" : "")} onClick={() => setOwnSubscriptionEnabled(!ownSubscriptionEnabled)}>{ownSubscriptionEnabled ? "On" : "Off"}</button></div><div className="pricing-controls"><label>Billing region<select value={region} onChange={event => setRegion(event.target.value)}>{Object.keys(regionalPrices).map(item => <option key={item}>{item}</option>)}</select></label><label>Suggested tier<select value={priceTier} onChange={event => setPriceTier(event.target.value as "entry" | "supporter" | "premium")}><option value="entry">Entry</option><option value="supporter">Supporter</option><option value="premium">Premium</option></select></label></div><div className="billing-switch"><button className={!annual ? "selected" : ""} onClick={() => setAnnual(false)}>Monthly</button><button className={annual ? "selected" : ""} onClick={() => setAnnual(true)}>Annual · suggested 2 months free</button></div><div className="price-preview"><div><span>Your suggested subscription price</span><strong>{prices.symbol}{displayedPrice.toLocaleString()} <small>/{annual ? "year" : "month"}</small></strong></div><p>First-time subscriber: 5% platform commission once per subscriber–recipient relationship. Renewals: 0% commission.</p></div></section>
-            <section className="settings-card"><h2>Support other Groot creators</h2><p>Try subscribing to a fictional account. This is a local simulation with no payment.</p>{suggestedPeople.filter(person => person.id !== activeAccountId).map(person => <div className="creator-sub-row" key={person.id}><Avatar initials={person.initials} color={person.color} small/><div><strong>{person.name}</strong><small>{person.role}</small></div><button className="outline-button compact" onClick={() => subscribeTo(person.handle)}>{subscriptions.includes(person.handle) ? "Subscribed" : "Subscribe"}</button></div>)}</section>
+            <section className="settings-card"><h2>Support other Groot creators</h2><p>Try subscribing to a fictional account. This is a local simulation with no payment.</p>{suggestedPeople.filter(person => person.id !== activeAccountId).map(person => <div className="creator-sub-row" key={person.id}><Avatar initials={person.initials} color={person.color} small/><div><strong>{person.name}</strong><small>{person.role}</small></div><button className="outline-button compact" onClick={() => subscribeTo(person.handle)}>{subscriptions.includes(person.handle) ? "Subscribed" : "Subscribe"}</button>{subscriptions.includes(person.handle) && <button className="text-action" onClick={() => setNotice("Demo renewal: 0% Grootplus commission; 100% creator share before provider costs and taxes. No payment was taken.")}>Renewal preview</button>}</div>)}</section>
             <section className="settings-card"><h2>Creator earnings rules</h2><div className="revenue-rule"><span>First subscription payment</span><b>95% you · 5% Grootplus</b></div><div className="revenue-rule"><span>Subscription renewals</span><b>100% you · 0% Grootplus</b></div><div className="revenue-rule"><span>Gifts through comments</span><b>100% recipient · 0% Grootplus</b></div><small className="muted-note">All shares are before payment provider costs, taxes, refunds and legally required deductions. Demo figures are not withdrawable.</small></section>
             <section className="settings-card"><div className="card-title-row"><div><h2>Account verification</h2><p>Verification is about authenticity, not buying trust.</p></div><BadgeCheck size={22}/></div><div className="revenue-rule"><span>Demo status</span><b>Not verified</b></div><button className="outline-button" onClick={() => { setVerificationRequested(true); setNotice("Demo verification interest recorded locally. Identity checks are not connected."); }}>{verificationRequested ? "Interest recorded in demo" : "Preview verification request"}</button></section>
             <section className="settings-card"><div className="card-title-row"><div><h2>Post promotion and advertising</h2><p>Promoted content must be clearly labelled and reviewed.</p></div><Megaphone size={22}/></div><button className="outline-button" onClick={() => setShowAdTools(!showAdTools)}>{showAdTools ? "Hide promotion preview" : "Open promotion preview"}</button>{showAdTools && <div className="promotion-preview"><strong>Boost a post</strong><p>Choose an eligible post, audience and campaign budget. This demo does not charge or deliver advertisements.</p>{posts.filter(post => post.handle === account.handle).map(post => <div className="revenue-rule" key={post.id}><span>{post.body.slice(0,54)}...</span><button className="outline-button compact" onClick={() => boostPost(post.id)}>{boostedPosts.includes(post.id) ? "Preview saved" : "Preview boost"}</button></div>)}</div>}</section>
