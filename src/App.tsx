@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bell, Bookmark, BriefcaseBusiness, CalendarDays, ChevronDown, Compass,
   Home, MessageCircle, MoreHorizontal, Plus, Search, Send, Sparkles,
-  ThumbsUp, Users, X, Menu, ArrowUpRight, Hash, Globe2
+  ThumbsUp, Users, X, Menu, ArrowUpRight, Hash, Globe2, Moon, Sun
 } from "lucide-react";
 
 type Section = "Home" | "Discover" | "Communities" | "Events" | "Opportunities";
@@ -58,6 +58,11 @@ function App() {
   const [saved, setSaved] = useState<number[]>([]);
   const [notice, setNotice] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem("groot-plus-theme") === "dark");
+
+  useEffect(() => {
+    localStorage.setItem("groot-plus-theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
 
   const visiblePosts = useMemo(() => posts.filter((post) =>
     [post.name, post.body, post.tag, post.role].join(" ").toLowerCase().includes(query.toLowerCase())
@@ -82,7 +87,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${darkMode ? "dark-mode" : ""}`}>
       <header className="topbar">
         <div className="topbar-inner">
           <button className="mobile-menu icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation"><Menu size={21}/></button>
@@ -118,6 +123,8 @@ function App() {
           <button className="community-link" onClick={() => choose("Communities")}><span className="community-icon violet">✳</span> Creative minds</button>
           <button className="community-link" onClick={() => choose("Communities")}><span className="community-icon amber">⌘</span> Tech & innovation</button>
           <button className="community-link" onClick={() => choose("Communities")}><span className="community-icon green">◎</span> Founders circle</button>
+          <div className="sidebar-divider theme-divider"/>
+          <button className="theme-toggle" onClick={() => setDarkMode(!darkMode)} aria-pressed={darkMode}><span className="theme-toggle-icon">{darkMode ? <Sun size={16}/> : <Moon size={16}/>}</span><span>{darkMode ? "Light mode" : "Dark mode"}</span><span className={`theme-switch ${darkMode ? "on" : ""}`}><i/></span></button>
           <div className="sidebar-bottom">
             <div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={17}/></div><strong>Make more happen.</strong><p>Your next opportunity could start with a connection.</p><button onClick={() => setNotice("More features are being shaped for the next release.")}>Explore Groot Plus <ArrowUpRight size={14}/></button></div>
             <div className="sidebar-foot">About&nbsp; · &nbsp;Guidelines&nbsp; · &nbsp;Privacy<br/>© 2026 Groot Plus</div>
