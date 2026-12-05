@@ -372,3 +372,66 @@
 }
 
 .text-action{border:0;background:none;color:#386bc9;font-size:8px;font-weight:700;padding:4px 0}.dark-mode .text-action{color:#a9c4ff}
+
+
+/* Verification tiers, job listings and Malawi-first checkout preview */
+.account-tick{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;margin-left:3px;width:15px;height:15px}
+.account-tick.premium{color:#2675e8}
+.account-tick.business{color:#d6a12e}
+.account-tick svg{stroke:#fff;stroke-width:2.5}
+.top-profile .account-tick{margin-left:-5px}
+.sidebar-profile-copy .account-tick{margin-left:4px}
+.profile-identity .account-tick{width:17px;height:17px}
+.job-form{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:13px}
+.job-form label{display:grid;gap:6px;font-size:9px;color:#75849b;font-weight:700}
+.job-form input,.job-form select,.job-form textarea{width:100%;min-width:0;border:1px solid #e3e9f2;border-radius:8px;padding:9px 10px;background:#fff;color:#34445e;font:10px 'DM Sans';outline:none}
+.job-form textarea{min-height:78px;resize:vertical}
+.job-form .job-wide{grid-column:1/-1}
+.job-form>.primary-button{justify-self:start}
+.jobs-page{display:grid;gap:12px}
+.job-listing{background:#fff;border:1px solid #e8edf5;border-radius:12px;padding:14px;display:grid;gap:7px}
+.job-listing.job-boosted{border-color:#e4c77e;background:linear-gradient(120deg,#fffdf7,#fff)}
+.job-listing-top{display:flex;justify-content:space-between;align-items:center}
+.job-listing-top>span:first-child{font-size:8px;text-transform:uppercase;letter-spacing:.6px;color:#8a98ad;font-weight:700}
+.job-listing h3{font:800 13px Manrope;color:#2e3f5d;margin:0}
+.job-listing>strong{font-size:9px;color:#53637d}
+.job-meta{display:flex;flex-wrap:wrap;gap:8px 13px;margin:3px 0}
+.job-meta span{font-size:8px;color:#8492a7}
+.job-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.boost-package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.boost-package{border:1px solid #e5eaf2;border-radius:9px;background:#fff;padding:11px 7px;display:grid;gap:6px;text-align:left;color:#3a4b67}
+.boost-package strong{font-size:9px}.boost-package b{font:800 13px Manrope;color:#2e68d4}.boost-package small{font-size:8px;color:#8e9bb0}
+.boost-package.selected{border-color:#4c7de0;background:#f2f6ff;box-shadow:0 0 0 1px #4c7de0}
+.payment-method-list{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+.payment-method-list button{min-height:40px;border:1px solid #e5eaf2;border-radius:8px;background:#fff;color:#61718a;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:9px}
+.payment-method-list button.selected{border-color:#4a7de0;background:#f2f6ff;color:#2e65cb}
+.post-boosted{border-color:#e2c477;box-shadow:0 0 0 1px #f1e5c4}
+.post-boosted .post-time{color:#9b782d;font-weight:800}
+.dark-mode .job-form input,.dark-mode .job-form select,.dark-mode .job-form textarea,.dark-mode .boost-package,.dark-mode .payment-method-list button{background:#202f46;border-color:#34445e;color:#e4ebf8}
+.dark-mode .job-listing{background:#182338;border-color:#29364b}
+.dark-mode .job-listing.job-boosted{background:linear-gradient(120deg,#332f22,#202b40);border-color:#796338}
+.dark-mode .job-listing h3,.dark-mode .job-listing>strong{color:#e4ebf8}
+.dark-mode .job-meta span,.dark-mode .job-listing-top>span:first-child{color:#a4b2c7}
+.dark-mode .boost-package.selected,.dark-mode .payment-method-list button.selected{background:#24395a;border-color:#6d98f5;color:#c9d9f5}
+@media(max-width:760px){
+ .topbar{z-index:40}
+ .topbar-inner{gap:9px;padding:0 12px}
+ .brand{flex:0 0 auto;min-width:0;white-space:nowrap}
+ .brand-name{font-size:17px;letter-spacing:-.8px;white-space:nowrap}
+ .searchbox{flex:1 1 28px;min-width:28px;max-width:unset;margin-left:auto}
+ .top-actions{flex:0 0 auto;gap:7px}
+ .sidebar{z-index:35;top:64px;width:min(300px,88vw);height:calc(100dvh - 64px);overflow-y:auto;padding:16px 17px 22px}
+ .sidebar-bottom{margin-top:18px}
+ .job-form{grid-template-columns:1fr}
+ .job-form .job-wide{grid-column:auto}
+ .payment-method-list{grid-template-columns:1fr}
+ .boost-package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .job-actions .outline-button{flex:1}
+}
+@media(max-width:360px){
+ .topbar-inner{gap:7px;padding:0 9px}
+ .brand-mark{width:28px;height:28px}
+ .brand-name{font-size:15px}
+ .mobile-menu svg{width:19px}
+ .top-actions{gap:5px}
+}
