@@ -3,7 +3,7 @@ import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronDown, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
   Menu, MessageCircle, Moon, MoreHorizontal, Play, Search, Send, Settings,
-  ShieldCheck, Sparkles, Sun, ThumbsUp, Users, Video, Wallet, X, UserRound
+  ShieldCheck, Sparkles, Sun, ThumbsUp, Users, Video, Wallet, X, UserRound, Image as ImageIcon
 } from "lucide-react";
 
 type Section = "Home" | "Videos" | "People" | "Messages" | "Communities" | "Events" | "Opportunities" | "Saved" | "Notifications" | "Profile" | "Monetisation" | "Settings" | "Help";
@@ -34,7 +34,7 @@ const videos = [
 ];
 
 const suggestedPeople = demoAccounts.filter(account => account.id !== "horizon");
-const giftItems: GiftItem[] = [
+const giftRegionalPrices: Record<string, number[]> = { Malawi: [200, 500, 1000, 2000, 5000, 10000], "South Africa": [2, 5, 10, 20, 50, 100], "United States": [0.2, 0.5, 1, 2, 5, 10], "United Kingdom": [0.2, 0.5, 1, 2, 5, 10] };\n\nconst giftItems: GiftItem[] = [
   { name: "Star", emoji: "⭐", price: 200 },
   { name: "Heart", emoji: "❤️", price: 500 },
   { name: "Gift", emoji: "🎁", price: 1000 },
@@ -86,7 +86,7 @@ function App() {
   const account = demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
-  const displayedPrice = annual ? Math.round(Number(suggestedPrice) * 10) : suggestedPrice;
+  const displayedPrice = annual ? Math.round(Number(suggestedPrice) * 10) : suggestedPrice;\n  function giftPriceLabel(item: GiftItem) { const amount = giftRegionalPrices[region][giftItems.findIndex(gift => gift.name === item.name)]; return region === "Malawi" ? "MK " + amount.toLocaleString() : prices.symbol + amount.toFixed(region === "United States" || region === "United Kingdom" ? 2 : 0); }
   const filteredPosts = useMemo(() => posts.filter(post => [post.author, post.body, post.tag].join(" ").toLowerCase().includes(query.toLowerCase())), [posts, query]);
   const savedPosts = posts.filter(post => saved.includes(post.id));
 
@@ -209,13 +209,13 @@ function App() {
 
           {section === "Settings" && <div className="settings-layout"><div className="settings-tabs">{["Account","Privacy","Appearance"].map(tab => <button className={settingsTab === tab ? "selected" : ""} key={tab} onClick={() => setSettingsTab(tab)}>{tab}</button>)}</div><div className="settings-card"><h2>{settingsTab} settings</h2><p>{settingsTab === "Account" ? "You are using a fictional local demo account. Authentication is not connected." : settingsTab === "Privacy" ? "Privacy, blocking and reporting controls must be completed before real member accounts launch." : "Choose your appearance for this browser."}</p>{settingsTab === "Account" && <><div className="revenue-rule"><span>Demo identity</span><b>{account.handle}</b></div><div className="revenue-rule"><span>Account region</span><b>{account.region}</b></div></>}{settingsTab === "Privacy" && <div className="preview-disclaimer"><strong>Safety before public accounts</strong><p>Real account privacy, age protections, reporting, blocking and moderation are required before opening registration.</p></div>}{settingsTab === "Appearance" && <button className="theme-switch-button enabled" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "Switch to light" : "Switch to dark"}</button>}</div></div>}
 
-          {section === "Help" && <div className="help-list"><div className="help-card"><ShieldCheck/><div><h3>Safety and privacy</h3><p>Demo profiles are fictional. Do not enter personal or payment information.</p></div></div><div className="help-card"><Wallet/><div><h3>Subscriptions and gifts</h3><p>Creator subscriptions and gifts are simulated. Real payment and payout services are not connected.</p></div></div><div className="preview-disclaimer"><strong>About this release</strong><p>Grootplus is an interactive product preview. Posts, follows, gifts, subscriptions and messages are stored only in this browser session. No real accounts or shared content are available yet.</p></div></div>}
+          {section === "Help" && <div className="help-list"><div className="help-card"><ShieldCheck/><div><h3>Safety and privacy</h3><p>Demo profiles are fictional. Do not enter personal or payment information.</p></div></div><div className="help-card"><Wallet/><div><h3>Subscriptions and gifts</h3><p>Creator subscriptions and gifts are simulated. The agreed model is 5% Grootplus commission on the first subscription payment only, 0% on renewals and 0% on gifts.</p></div></div><div className="help-card"><ImageIcon/><div><h3>Original media quality</h3><p>The planned media system keeps original uploads untouched and creates optimised delivery copies. Upload storage and processing are not connected in this preview.</p></div></div><div className="preview-disclaimer"><strong>About this release</strong><p>Grootplus is an interactive product preview. Posts, follows, gifts, subscriptions and messages are stored only in this browser session. No real accounts or shared content are available yet.</p></div></div>}
         </main>
       </div>
 
       <nav className="mobile-dock">{[{label:"Home" as Section,icon:Home},{label:"Videos" as Section,icon:Video},{label:"People" as Section,icon:Users},{label:"Messages" as Section,icon:MessageCircle},{label:"Profile" as Section,icon:UserRound}].map(({label,icon:Icon}) => <button key={label} className={section === label ? "dock-active" : ""} onClick={() => choose(label)}><Icon size={19}/><span>{label}</span></button>)}</nav>
 
-      {giftTarget && <div className="modal-backdrop" onClick={() => setGiftTarget(null)}><div className="gift-modal" onClick={event => event.stopPropagation()}><div className="card-title-row"><div><h2>Send a gift</h2><p>To {giftTarget.recipient} · demo only</p></div><button className="icon-button" onClick={() => setGiftTarget(null)}><X size={18}/></button></div><div className="gift-grid">{giftItems.map(item => <button className="gift-option" key={item.name} onClick={() => sendGift(item)}><strong>{item.emoji}</strong><span>{item.name}</span><small>{region === "Malawi" ? "MK " + item.price.toLocaleString() : prices.symbol + (item.price / 1000).toFixed(2)}</small></button>)}</div><p className="muted-note">Grootplus gift commission: 0%. No payment is collected in this preview.</p></div></div>}
+      {giftTarget && <div className="modal-backdrop" onClick={() => setGiftTarget(null)}><div className="gift-modal" onClick={event => event.stopPropagation()}><div className="card-title-row"><div><h2>Send a gift</h2><p>To {giftTarget.recipient} · demo only</p></div><button className="icon-button" onClick={() => setGiftTarget(null)}><X size={18}/></button></div><div className="gift-grid">{giftItems.map(item => <button className="gift-option" key={item.name} onClick={() => sendGift(item)}><strong>{item.emoji}</strong><span>{item.name}</span><small>{giftPriceLabel(item)}</small></button>)}</div><p className="muted-note">Grootplus gift commission: 0%. No payment is collected in this preview.</p></div></div>}
     </div>
   );
 }
