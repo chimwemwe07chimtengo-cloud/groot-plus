@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Bell, Bookmark, BriefcaseBusiness, CalendarDays, ChevronDown, Compass,
+  Bell, Bookmark, BriefcaseBusiness, CalendarDays, ChevronDown,
   Home, MessageCircle, MoreHorizontal, Plus, Search, Send, Sparkles,
   ThumbsUp, Users, X, Menu, ArrowUpRight, Hash, Globe2, Moon, Sun,
   Settings, UserRound, Inbox, ShieldCheck, HelpCircle, Paperclip,
