@@ -855,3 +855,13 @@ body{font-size:16px}
  .live-form-grid{grid-template-columns:1fr}
  .live-benefit-row{gap:12px}
 }
+
+
+/* Message actions appear only after a message is tapped. */
+.message-item{display:grid;justify-items:start;gap:5px;max-width:100%}
+.message-bubble{cursor:pointer;user-select:text;transition:box-shadow .15s ease,background .15s ease}
+.message-bubble:focus-visible{outline:2px solid #6d96ef;outline-offset:3px}
+.message-bubble.message-selected{box-shadow:0 0 0 2px #2864e833}
+.message-context-actions{display:flex;align-items:center;gap:6px;padding-left:5px}
+.message-context-actions .message-delete{padding:5px 9px;border-radius:7px;background:#fff0f0;color:#b33b43;font-size:12px;font-weight:700;cursor:pointer}
+.dark-mode .message-context-actions .message-delete{background:#39262c;color:#ffb5bc}
