@@ -821,3 +821,37 @@ body{font-size:16px}
  .post-media-content img,.post-media-content video{max-height:420px}
  .message-bubble{font-size:12px}
 }
+
+
+/* Global creator LIVE studio */
+.live-kicker{display:inline-flex;align-items:center;gap:7px;color:#2865e8;font-size:10px;font-weight:800;letter-spacing:.13em;margin-bottom:9px}
+.live-kicker i{width:7px;height:7px;border-radius:50%;background:#2865e8;box-shadow:0 0 0 4px #2865e81a}
+.creator-live-studio{overflow:hidden}
+.live-studio-banner{display:flex;align-items:center;gap:14px;padding:17px;border-radius:14px;background:linear-gradient(115deg,#edf4ff,#f5f8ff);border:1px solid #dce8ff;margin-top:15px}
+.live-studio-symbol{width:52px;height:52px;border-radius:15px;background:#2865e8;color:#fff;display:grid;place-items:center;flex:none}
+.live-studio-banner>div:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.live-studio-banner strong{font-size:14px;color:#1e3152}
+.live-studio-banner span{font-size:12px;color:#647590}
+.live-benefit-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:15px}
+.live-benefit-row span{display:flex;align-items:center;gap:6px;color:#61718a;font-size:11px}
+.live-benefit-row svg{color:#2865e8}
+.live-setup-form{display:grid;gap:13px;padding:17px;margin-top:14px;border:1px solid #e2eaf6;border-radius:13px;background:#fbfcff}
+.live-setup-form label{display:grid;gap:6px;color:#53637c;font-size:12px;font-weight:650}
+.live-setup-form input:not([type=checkbox]),.live-setup-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #dce4ef;border-radius:9px;background:#fff;color:#253650;font:inherit}
+.live-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.live-setup-form .live-safety-check{display:flex;align-items:center;gap:9px;font-weight:500;line-height:1.45}
+.live-safety-check input{accent-color:#2865e8}
+.live-setup-form .muted-note{margin:0;line-height:1.5}
+.live-setup-form .primary-button:disabled{opacity:.45;cursor:not-allowed}
+.dark-mode .live-studio-banner{background:linear-gradient(115deg,#172b4c,#1b2941);border-color:#304767}
+.dark-mode .live-studio-banner strong{color:#edf3ff}
+.dark-mode .live-studio-banner span,.dark-mode .live-benefit-row span{color:#b2c0d5}
+.dark-mode .live-setup-form{background:#121e31;border-color:#30425d}
+.dark-mode .live-setup-form label{color:#c2cee0}
+.dark-mode .live-setup-form input:not([type=checkbox]),.dark-mode .live-setup-form select{background:#1a2940;border-color:#3b4d69;color:#edf3ff}
+@media(max-width:620px){
+ .live-studio-banner{align-items:flex-start;flex-wrap:wrap;padding:13px}
+ .live-studio-banner .primary-button{width:100%;justify-content:center}
+ .live-form-grid{grid-template-columns:1fr}
+ .live-benefit-row{gap:12px}
+}
