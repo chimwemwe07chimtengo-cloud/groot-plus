@@ -70,6 +70,7 @@ function Avatar({ initials, color = "blue", small = false }: { initials: string;
 function App() {
   const [section, setSection] = useState<Section>("Home");
   const [activeAccountId] = useState("horizon");
+  const [, setBoostedEvents] = useState<string[]>([]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [posts, setPosts] = useState(initialPosts);
