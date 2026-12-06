@@ -11,7 +11,6 @@ import {
 type Section = "Home" | "Reels" | "People" | "Messages" | "Jobs" | "Communities" | "Events" | "Opportunities" | "Saved" | "Notifications" | "Profile" | "Monetisation" | "Settings" | "Help";
 type DemoAccount = { id: string; name: string; handle: string; initials: string; role: string; color: string; bio: string; region: string; verification: "none" | "premium" | "business" };
 type Post = { id: number; author: string; handle: string; initials: string; role: string; body: string; tag: string; likes: number; comments: number; color: string; mediaUrl?: string; mediaType?: "image" | "video"; featured?: boolean; verification?: "none" | "premium" | "business" };
-type DemoMessage = { id: number; text: string; deleted: boolean; sentAt: number };
 type GiftItem = { name: string; emoji: string; price: number };
 
 const demoAccounts: DemoAccount[] = [
@@ -110,9 +109,6 @@ function App() {
   const [liveAudience, setLiveAudience] = useState("Everyone");
   const [liveSafety, setLiveSafety] = useState(false);
   const [showLiveSetup, setShowLiveSetup] = useState(false);
-  const [messageDraft, setMessageDraft] = useState("");
-  const [demoMessages, setDemoMessages] = useState<DemoMessage[]>([{ id: 1, text: "Let’s share ideas for a community project.", deleted: false, sentAt: Date.now() - 60000 }]);
-  const [selectedMessageId, setSelectedMessageId] = useState<number | null>(null);
   const [profileTab, setProfileTab] = useState("Posts");
   const [selectedProfileId, setSelectedProfileId] = useState("horizon");
   const [settingsTab, setSettingsTab] = useState("Account");
