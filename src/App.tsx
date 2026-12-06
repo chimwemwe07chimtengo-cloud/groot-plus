@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
+import { supabase } from "./lib/supabase";
 import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronDown, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
-  Menu, MessageCircle, Moon, MoreHorizontal, Play, Search, Send, Settings,
+  Menu, MessageCircle, Moon, MoreHorizontal, Play, Search, Send, Settings, LogOut,
   ShieldCheck, Sparkles, Sun, ThumbsUp, Users, Video, Wallet, X, UserRound, Image as ImageIcon
 } from "lucide-react";
 
@@ -176,7 +177,8 @@ function App() {
           <button className="icon-button notification-button" onClick={() => choose("Notifications")} aria-label="Notifications"><Bell size={19}/></button>
           <div className="account-switcher">
             <button className="top-profile" onClick={() => setAccountMenu(!accountMenu)}><Avatar initials={account.initials} color={account.color} small/><span>{account.name}</span><ChevronDown size={15}/></button>
-            {accountMenu && <div className="account-menu"><strong>Demo accounts</strong><small>Fictional profiles · local preview</small>{demoAccounts.map(item => <button key={item.id} onClick={() => { setActiveAccountId(item.id); setAccountMenu(false); setNotice("Switched to " + item.name + " demo account."); }}><Avatar initials={item.initials} color={item.color} small/><span><b>{item.name}</b><small>{item.handle}</small></span>{item.id === activeAccountId && <Check size={15}/>}</button>)}</div>}
+            {accountMenu && <div className="account-menu"><strong>Demo accounts</strong><small>Fictional profiles · local preview</small>{demoAccounts.map(item => <button key={item.id} onClick={() => { setActiveAccountId(item.id); setAccountMenu(false); setNotice("Switched to " + item.name + " demo account."); }}><Avatar initials={item.initials} color={item.color} small/><span><b>{item.name}</b><small>{item.handle}</small></span>{item.id === activeAccountId && <Check size={15}/>}</button>)}
+              <button className="account-logout" onClick={async () => { setAccountMenu(false); if (!supabase) { setNotice("Account services are unavailable. Please try again."); return; } const { error } = await supabase.auth.signOut(); if (error) setNotice("Could not log out: " + error.message); }}><LogOut size={16}/><span><b>Log out</b><small>Sign out of your Grootplus account</small></span></button></div>}
           </div>
         </div>
       </div></header>
