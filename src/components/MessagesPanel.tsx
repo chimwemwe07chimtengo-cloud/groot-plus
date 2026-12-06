@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Send, MessageCircle, ArrowLeft, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Search, Send, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
@@ -8,9 +8,7 @@ import {
 } from "../lib/messaging";
 
 type Person = { id: string; username: string | null; display_name: string; avatar_url: string | null };
-type Props = { setNotice: (message: string) => void };
-
-export default function MessagesPanel({ setNotice }: Props) {
+export default function MessagesPanel() {
   const [userId, setUserId] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -47,8 +45,9 @@ export default function MessagesPanel({ setNotice }: Props) {
     let active = true;
     async function start() {
       try {
-        if (!supabase) throw new Error("Messaging services are not configured.");
-        const { data, error: authError } = await supabase.auth.getUser();
+        const client = supabase;
+        if (!client) throw new Error("Messaging services are not configured.");
+        const { data, error: authError } = await client.auth.getUser();
         if (authError) throw authError;
         if (!data.user) throw new Error("Please sign in to use real messages.");
         if (!active) return;
@@ -79,10 +78,11 @@ export default function MessagesPanel({ setNotice }: Props) {
 
   useEffect(() => {
     let active = true;
+    const client = supabase;
     const term = search.trim();
-    if (!term || !supabase || !userId) { setPeople([]); return; }
+    if (!term || !client || !userId) { setPeople([]); return; }
     const timer = window.setTimeout(async () => {
-      const { data, error: queryError } = await supabase
+      const { data, error: queryError } = await client
         .from("profiles")
         .select("id,username,display_name,avatar_url")
         .neq("id", userId)
