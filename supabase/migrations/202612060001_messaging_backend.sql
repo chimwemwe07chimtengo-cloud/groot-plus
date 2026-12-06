@@ -47,27 +47,33 @@ alter table public.conversation_members enable row level security;
 alter table public.messages enable row level security;
 alter table public.message_reactions enable row level security;
 
+-- SECURITY DEFINER helper avoids recursive row-level-security checks.
+create or replace function public.is_conversation_member(target_conversation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.conversation_members cm
+    where cm.conversation_id = target_conversation_id and cm.user_id = auth.uid()
+  );
+$;
+revoke all on function public.is_conversation_member(uuid) from public;
+grant execute on function public.is_conversation_member(uuid) to authenticated;
+
 create policy "Members can view their conversations"
 on public.conversations for select to authenticated
-using (exists (
-  select 1 from public.conversation_members cm
-  where cm.conversation_id = conversations.id and cm.user_id = auth.uid()
-));
+using (public.is_conversation_member(id));
 
 create policy "Members can view conversation participants"
 on public.conversation_members for select to authenticated
-using (exists (
-  select 1 from public.conversation_members mine
-  where mine.conversation_id = conversation_members.conversation_id
-    and mine.user_id = auth.uid()
-));
+using (public.is_conversation_member(conversation_id));
 
 create policy "Participants can view messages"
 on public.messages for select to authenticated
-using (exists (
-  select 1 from public.conversation_members cm
-  where cm.conversation_id = messages.conversation_id and cm.user_id = auth.uid()
-));
+using (public.is_conversation_member(conversation_id));
 
 create policy "Participants can send messages as themselves"
 on public.messages for insert to authenticated
@@ -126,17 +132,17 @@ begin
     raise exception 'Choose at least one participant';
   end if;
 
-  select count(distinct participant_id) into participant_count
-  from unnest(participant_ids) as participant_id
-  where participant_id is not null and participant_id <> auth.uid();
+  select count(distinct u.participant_id) into participant_count
+  from unnest(participant_ids) as u(participant_id)
+  where u.participant_id is not null and u.participant_id <> auth.uid();
 
   if participant_count < 1 or participant_count > 49 then
     raise exception 'A conversation must have 2 to 50 participants';
   end if;
 
   if exists (
-    select 1 from unnest(participant_ids) as participant_id
-    left join public.profiles p on p.id = participant_id
+    select 1 from unnest(participant_ids) as u(participant_id)
+    left join public.profiles p on p.id = u.participant_id
     where p.id is null
   ) then
     raise exception 'One or more participants do not exist';
@@ -151,9 +157,9 @@ begin
   on conflict do nothing;
 
   insert into public.conversation_members (conversation_id, user_id)
-  select new_conversation_id, participant_id
-  from unnest(participant_ids) as participant_id
-  where participant_id <> auth.uid()
+  select new_conversation_id, u.participant_id
+  from unnest(participant_ids) as u(participant_id)
+  where u.participant_id <> auth.uid()
   on conflict do nothing;
 
   return new_conversation_id;
