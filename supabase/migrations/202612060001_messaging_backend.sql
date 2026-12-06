@@ -47,6 +47,11 @@ alter table public.conversation_members enable row level security;
 alter table public.messages enable row level security;
 alter table public.message_reactions enable row level security;
 
+-- Explicit client permissions; RLS still decides which rows each user can access.
+grant select on public.conversations, public.conversation_members, public.messages, public.message_reactions to authenticated;
+grant insert on public.messages, public.message_reactions to authenticated;
+grant delete on public.message_reactions to authenticated;
+
 -- SECURITY DEFINER helper avoids recursive row-level-security checks.
 create or replace function public.is_conversation_member(target_conversation_id uuid)
 returns boolean
@@ -273,6 +278,18 @@ begin
       where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'conversations'
     ) then
       alter publication supabase_realtime add table public.conversations;
+    end if;
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'conversation_members'
+    ) then
+      alter publication supabase_realtime add table public.conversation_members;
+    end if;
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'message_reactions'
+    ) then
+      alter publication supabase_realtime add table public.message_reactions;
     end if;
   end if;
 end;
