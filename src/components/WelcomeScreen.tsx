@@ -25,7 +25,6 @@ export default function WelcomeScreen({ onContinue, returningUser, showGetStarte
         <Leaf className="welcome-leaf" size={25}/>
       </div>
       <div className={"welcome-wordmark" + (ready ? " visible" : "")}>Groot<span>plus</span></div>
-      <p className={"welcome-slogan" + (ready ? " visible" : "")}>Your world, open.</p>
       {showGetStarted && <button className={"welcome-continue" + (ready ? " visible" : "")} onClick={onContinue}>Get started <ArrowRight size={17}/></button>}
     </div>
     <span className="welcome-copyright">© 2026 Grootplus</span>
