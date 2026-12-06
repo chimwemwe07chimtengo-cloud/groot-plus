@@ -722,3 +722,18 @@ body{font-size:16px}
  .reel-caption>span{font-size:20px}
  .reel-caption p{font-size:14px}
 }
+
+
+/* Requested profile and menu navigation refinements */
+.top-avatar-button{border:0;background:transparent;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.top-avatar-button .avatar{width:40px;height:40px;border-radius:50%;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 0 0 1px #dce4f0}
+.menu-logout{width:100%;min-height:43px;display:flex;align-items:center;gap:11px;padding:9px 12px;margin-top:8px;border:1px solid #f0dada;border-radius:10px;background:#fff7f7;color:#a83232;font-size:14px;font-weight:800;text-align:left}
+.menu-logout:hover{background:#ffeded}
+.dark-mode .menu-logout{background:#34242a;border-color:#56343d;color:#ffb7bd}
+.post-author>span{display:none}
+.mobile-dock button{font-size:11px;font-weight:700}
+.mobile-dock button:last-child{color:inherit}
+@media(max-width:760px){
+ .top-avatar-button .avatar{width:36px;height:36px}
+ .mobile-dock button{font-size:10px}
+}
