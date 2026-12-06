@@ -647,3 +647,78 @@ body{font-size:16px}
  .mobile-dock{overflow-x:auto;gap:0}
  .mobile-dock button{flex:1 0 16.66%;min-width:0}
 }
+
+
+/* Clearer typography and stronger contrast on light surfaces */
+.page-heading h1,
+.post-author strong,
+.sidebar-profile-copy strong,
+.top-profile,
+.suggestion strong,
+.job-listing h3,
+.job-listing>strong,
+.video-feed-creator strong,
+.profile-identity strong,
+.side-card-heading h3,
+.feed-mix-head strong,
+.composer-card strong {
+  color: #111827;
+}
+.page-heading h1{font-size:30px;line-height:1.2;letter-spacing:-.7px}
+.page-heading p{font-size:15px;line-height:1.6;color:#4b5563}
+.post-author strong,.sidebar-profile-copy strong,.top-profile{font-size:15px;font-weight:800}
+.post-author span,.post-time,.sidebar-profile-copy small{font-size:12px;color:#596579}
+.post-body{font-size:15px;line-height:1.75;color:#263244}
+.post-tag{font-size:12px;font-weight:800;color:#111827}
+.feed-tabs button,.filter-button{font-size:13px;font-weight:700}
+.suggestion strong,.job-listing h3,.video-feed-creator strong{font-size:15px;font-weight:800}
+.suggestion span,.suggestion small,.job-meta span,.video-feed-creator small{font-size:12px}
+.job-listing>strong{font-size:13px}
+.job-meta span{color:#596579}
+.video-feed-copy>p{font-size:14px;line-height:1.7;color:#374151}
+.video-feed-actions button{font-size:12px;font-weight:700}
+.composer-top textarea{font-size:15px;line-height:1.6}
+.nav-item{font-size:14px;font-weight:700}
+.sidebar-label{font-size:11px;font-weight:800}
+.stream-label{font-size:12px;font-weight:800}
+.stream-label span{font-size:11px}
+.side-card-heading h3{font-size:14px}
+.primary-button,.outline-button,.job-actions button{font-size:13px;font-weight:700}
+.boost-package strong,.payment-method-list button{font-size:13px;font-weight:700}
+.boost-package small{font-size:12px}
+.reel-caption strong{font-size:18px}
+.reel-caption>span{font-size:22px;line-height:1.3}
+.reel-caption p{font-size:15px;line-height:1.55}
+.reel-caption small{font-size:13px}
+.reel-actions button span{font-size:12px}
+.reel-top-label,.reel-counter{font-size:13px}
+.dark-mode .page-heading h1,
+.dark-mode .post-author strong,
+.dark-mode .sidebar-profile-copy strong,
+.dark-mode .top-profile,
+.dark-mode .suggestion strong,
+.dark-mode .job-listing h3,
+.dark-mode .job-listing>strong,
+.dark-mode .video-feed-creator strong,
+.dark-mode .profile-identity strong,
+.dark-mode .side-card-heading h3,
+.dark-mode .feed-mix-head strong,
+.dark-mode .composer-card strong{color:#f3f4f6}
+.dark-mode .page-heading p,
+.dark-mode .post-author span,
+.dark-mode .post-time,
+.dark-mode .sidebar-profile-copy small,
+.dark-mode .post-body,
+.dark-mode .suggestion span,
+.dark-mode .suggestion small,
+.dark-mode .job-meta span,
+.dark-mode .video-feed-copy>p{color:#c1cad8}
+@media(max-width:760px){
+ .page-heading h1{font-size:27px}
+ .page-heading p,.post-body,.composer-top textarea{font-size:14px}
+ .post-author strong,.sidebar-profile-copy strong,.top-profile{font-size:14px}
+ .post-author span,.post-time,.sidebar-profile-copy small{font-size:11px}
+ .suggestion strong,.job-listing h3,.video-feed-creator strong{font-size:14px}
+ .reel-caption>span{font-size:20px}
+ .reel-caption p{font-size:14px}
+}
