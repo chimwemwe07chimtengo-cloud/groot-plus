@@ -244,7 +244,7 @@ function App() {
 
           {section === "People" && <><div className="section-intro"><div className="section-symbol"><Users/></div><div><strong>People make possibilities happen</strong><p>Fictional Groot-themed accounts for exploring follow interactions.</p></div></div><div className="people-list">{demoAccounts.map(person => <div className="person-row" key={person.id}><Avatar initials={person.initials} color={person.color}/><div><strong>{person.name}</strong><span>{person.role} · {person.region}</span></div><button className="outline-button compact" onClick={() => {setSelectedProfileId(person.id);setProfileTab("Posts");choose("Profile");}}>View profile</button><button className="outline-button compact" onClick={() => toggleFollow(person.handle)}>{followed.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</div></>}
 
-          {section === "Messages" && <MessagesPanel setNotice={setNotice}/>}
+          {section === "Messages" && <MessagesPanel/>}
 
           {section === "Communities" && <div className="community-grid">{["Groot Creators Circle","Groot Learning Grove","Groot Builders Network"].map((name,index) => <article className="community-card" key={name}><div className="community-large-icon">{["✳","⌘","◎"][index]}</div><span className="community-card-type">Fictional demo community</span><h3>{name}</h3><p>A welcoming space to exchange ideas, learn together and support creative projects.</p><div className="community-card-foot"><span><Users size={13}/> Sample community</span><button className="outline-button compact" onClick={() => setJoined(current => current.includes(name) ? current.filter(item => item !== name) : [...current,name])}>{joined.includes(name) ? "Joined" : "Join"}</button></div></article>)}</div>}
 
