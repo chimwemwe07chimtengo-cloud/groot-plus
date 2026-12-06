@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
-import { Leaf, Mail, Phone, ArrowRight, LoaderCircle } from "lucide-react";
+import { Leaf, Mail, Phone, ArrowRight, LoaderCircle, Eye, EyeOff } from "lucide-react";
 
 type Props = { onPreview: () => void };
 
@@ -17,6 +17,7 @@ export default function AuthScreen({ onPreview }: Props) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -56,7 +57,7 @@ export default function AuthScreen({ onPreview }: Props) {
       <form onSubmit={submit} className="auth-form">
         {mode === "signup" && <label>Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" autoComplete="name"/></label>}
         <div className="auth-method"><button type="button" className={method === "email" ? "active" : ""} onClick={()=>setMethod("email")}><Mail size={15}/> Email</button><button type="button" className={method === "phone" ? "active" : ""} onClick={()=>setMethod("phone")}><Phone size={15}/> Mobile number</button></div>
-        {method === "email" ? <><label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete={mode === "signup" ? "new-password" : "current-password"}/></label></> : <label>Mobile number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+265..." autoComplete="tel"/></label>}
+        {method === "email" ? <><label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<div className="password-field"><input required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete={mode === "signup" ? "new-password" : "current-password"}/><button type="button" className="password-visibility" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button></div></label></> : <label>Mobile number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+265..." autoComplete="tel"/></label>}
         <button className="auth-submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17}/> : null}{mode === "signup" ? "Create account" : method === "phone" ? "Send verification code" : "Log in"} <ArrowRight size={16}/></button>
       </form>
       <div className="auth-divider"><span/>or continue with<span/></div>
