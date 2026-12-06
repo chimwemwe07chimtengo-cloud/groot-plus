@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
-  Check, ChevronDown, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
+  Check, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
   Menu, MessageCircle, Moon, MoreHorizontal, Play, Search, Send, Settings, LogOut, Clapperboard,
   ShieldCheck, Sparkles, Sun, ThumbsUp, Users, Wallet, X, UserRound, Image as ImageIcon
 } from "lucide-react";
@@ -69,8 +69,7 @@ function Avatar({ initials, color = "blue", small = false }: { initials: string;
 
 function App() {
   const [section, setSection] = useState<Section>("Home");
-  const [activeAccountId, setActiveAccountId] = useState("horizon");
-  const [accountMenu, setAccountMenu] = useState(false);
+  const [activeAccountId] = useState("horizon");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [posts, setPosts] = useState(initialPosts);
@@ -94,7 +93,6 @@ function App() {
   const [verificationRequested, setVerificationRequested] = useState(false);
   const [boostedPosts, setBoostedPosts] = useState<number[]>([]);
   const [boostedJobs, setBoostedJobs] = useState<string[]>([]);
-  const [boostedEvents, setBoostedEvents] = useState<string[]>([]);
   const [showAdTools, setShowAdTools] = useState(false);
   const [messageDraft, setMessageDraft] = useState("");
   const [profileTab, setProfileTab] = useState("Posts");
