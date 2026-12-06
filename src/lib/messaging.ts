@@ -1,0 +1,195 @@
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+
+export type ConversationMember = {
+  conversation_id: string;
+  user_id: string;
+  joined_at: string;
+  last_read_at: string | null;
+  profile?: {
+    id: string;
+    username: string | null;
+    display_name: string;
+    avatar_url: string | null;
+  } | null;
+};
+
+export type Message = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+};
+
+export type MessageReaction = {
+  message_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
+};
+
+export type Conversation = {
+  id: string;
+  title: string | null;
+  is_group: boolean;
+  created_at: string;
+  updated_at: string;
+  conversation_members: ConversationMember[];
+  latest_message?: Message | null;
+};
+
+function client() {
+  if (!supabase) throw new Error("Messaging is unavailable because Supabase is not configured.");
+  return supabase;
+}
+
+export async function getMyConversations(): Promise<Conversation[]> {
+  const db = client();
+  const { data: conversations, error } = await db
+    .from("conversations")
+    .select("id,title,is_group,created_at,updated_at,conversation_members(user_id,conversation_id,joined_at,last_read_at,profile:profiles(id,username,display_name,avatar_url))")
+    .order("updated_at", { ascending: false });
+
+  if (error) throw error;
+  const rows = (conversations ?? []) as unknown as Conversation[];
+  if (rows.length === 0) return rows;
+
+  const ids = rows.map((conversation) => conversation.id);
+  const { data: messages, error: messagesError } = await db
+    .from("messages")
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at")
+    .in("conversation_id", ids)
+    .order("created_at", { ascending: false });
+
+  if (messagesError) throw messagesError;
+  const latestByConversation = new Map<string, Message>();
+  for (const message of (messages ?? []) as Message[]) {
+    if (!latestByConversation.has(message.conversation_id)) {
+      latestByConversation.set(message.conversation_id, message);
+    }
+  }
+
+  return rows.map((conversation) => ({
+    ...conversation,
+    latest_message: latestByConversation.get(conversation.id) ?? null,
+  }));
+}
+
+export async function getConversationMessages(conversationId: string): Promise<Message[]> {
+  const { data, error } = await client()
+    .from("messages")
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Message[];
+}
+
+export async function createConversation(participantIds: string[], title?: string): Promise<string> {
+  const { data, error } = await client().rpc("create_conversation", {
+    participant_ids: participantIds,
+    conversation_title: title ?? null,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function sendMessage(conversationId: string, body: string): Promise<Message> {
+  const { data: userData, error: userError } = await client().auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Sign in before sending a message.");
+
+  const { data, error } = await client()
+    .from("messages")
+    .insert({ conversation_id: conversationId, sender_id: userData.user.id, body: body.trim() })
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at")
+    .single();
+  if (error) throw error;
+  return data as Message;
+}
+
+export async function editMessage(messageId: string, body: string): Promise<void> {
+  const { error } = await client().rpc("edit_message", {
+    message_id: messageId,
+    new_body: body,
+  });
+  if (error) throw error;
+}
+
+export async function deleteMessage(messageId: string): Promise<void> {
+  const { error } = await client().rpc("delete_message", { message_id: messageId });
+  if (error) throw error;
+}
+
+export async function markConversationRead(conversationId: string): Promise<void> {
+  const { error } = await client().rpc("mark_conversation_read", {
+    target_conversation_id: conversationId,
+  });
+  if (error) throw error;
+}
+
+export async function getMessageReactions(messageIds: string[]): Promise<MessageReaction[]> {
+  if (messageIds.length === 0) return [];
+  const { data, error } = await client()
+    .from("message_reactions")
+    .select("message_id,user_id,emoji,created_at")
+    .in("message_id", messageIds);
+  if (error) throw error;
+  return (data ?? []) as MessageReaction[];
+}
+
+export async function addMessageReaction(messageId: string, emoji: string): Promise<void> {
+  const { data: userData, error: userError } = await client().auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Sign in before reacting to a message.");
+
+  const { error } = await client()
+    .from("message_reactions")
+    .upsert(
+      { message_id: messageId, user_id: userData.user.id, emoji },
+      { onConflict: "message_id,user_id,emoji", ignoreDuplicates: true },
+    );
+  if (error) throw error;
+}
+
+export async function removeMessageReaction(messageId: string, emoji: string): Promise<void> {
+  const { data: userData, error: userError } = await client().auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Sign in before changing a reaction.");
+
+  const { error } = await client()
+    .from("message_reactions")
+    .delete()
+    .eq("message_id", messageId)
+    .eq("user_id", userData.user.id)
+    .eq("emoji", emoji);
+  if (error) throw error;
+}
+
+export function subscribeToConversation(
+  conversationId: string,
+  onMessagesChanged: () => void,
+  onMembersChanged?: () => void,
+): () => void {
+  const db = client();
+  const channel: RealtimeChannel = db
+    .channel(`conversation:${conversationId}`)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
+      onMessagesChanged,
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "conversation_members", filter: `conversation_id=eq.${conversationId}` },
+      onMembersChanged ?? onMessagesChanged,
+    )
+    .subscribe();
+
+  return () => {
+    void db.removeChannel(channel);
+  };
+}
