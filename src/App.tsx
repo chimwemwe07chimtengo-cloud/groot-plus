@@ -104,6 +104,10 @@ function App() {
   const [postedJobs, setPostedJobs] = useState<typeof demoJobs>([]);
   const [jobBoost, setJobBoost] = useState("Growth");
   const [paymentMethod, setPaymentMethod] = useState("TNM Mpamba");
+  const [activeStory, setActiveStory] = useState<DemoAccount | null>(null);
+  const [storyDraft, setStoryDraft] = useState("");
+  const [showStoryComposer, setShowStoryComposer] = useState(false);
+  const [ownStory, setOwnStory] = useState("");
 
   const account = demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
   const profileAccount = demoAccounts.find(item => item.id === selectedProfileId) || account;
@@ -171,11 +175,11 @@ function App() {
     <div className={"app-shell" + (darkMode ? " dark-mode" : "")}>
       <header className="topbar"><div className="topbar-inner">
         <button className="mobile-menu icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open menu"><Menu size={21}/></button>
-        <button className="brand" onClick={() => choose("Home")} aria-label="Grootplus home"><span className="brand-mark"><b>G</b><i>✦</i></span><span className="brand-name">Groot<span>plus</span></span></button>
+        <div className="brand-group"><button className="brand" onClick={() => choose("Home")} aria-label="Grootplus home"><span className="brand-mark"><b>G</b><i>✦</i></span><span className="brand-name">Groot<span>plus</span></span></button><button className="top-avatar-button brand-avatar-button" onClick={() => choose("Profile")} aria-label="Open your profile"><Avatar initials={account.initials} color={account.color}/></button></div>
         <div className={"searchbox" + (showSearch ? " search-open" : "")}>{showSearch ? <><Search size={18}/><input autoFocus value={query} onChange={event => { setQuery(event.target.value); if (event.target.value) setSection("Home"); }} onKeyDown={event => { if (event.key === "Escape") { setShowSearch(false); setQuery(""); } }} placeholder="Search posts, people and ideas"/><button className="search-close" onClick={() => { setShowSearch(false); setQuery(""); }} aria-label="Close search"><X size={16}/></button></> : <button className="search-trigger" onClick={() => setShowSearch(true)} aria-label="Open search"><Search size={20}/></button>}</div>
         <div className="top-actions">
           <button className="icon-button notification-button" onClick={() => choose("Notifications")} aria-label="Notifications"><Bell size={19}/></button>
-          <button className="top-avatar-button" onClick={() => choose("Profile")} aria-label="Open your profile"><Avatar initials={account.initials} color={account.color}/></button>
+
         </div>
       </div></header>
 
@@ -195,6 +199,7 @@ function App() {
           <div className="page-heading"><div><div className="eyebrow">YOUR WORLD, OPEN</div><h1>{title[section]}</h1><p>{section === "Home" ? "A place for ideas, stories, videos and people." : section === "Monetisation" ? "Support creators and explore your own earning tools." : "Explore the Grootplus community preview."}</p></div><button className="round-action" onClick={() => choose("Settings")} aria-label="Preferences"><Globe2 size={18}/></button></div>
 
           {section === "Home" && <>
+            <section className="stories-section" aria-label="Stories"><div className="stories-heading"><strong>Stories</strong><span>Share a moment · 24 hours</span></div><div className="stories-row"><button className="story-item add-story" onClick={() => setShowStoryComposer(true)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/><i>+</i></span><span>Your story</span></button>{suggestedPeople.map(person => <button className="story-item" key={person.id} onClick={() => setActiveStory(person)}><span className={"story-ring story-" + person.color}><Avatar initials={person.initials} color={person.color}/></span><span>{person.name.replace("Groot ","")}</span></button>)}{ownStory && <button className="story-item" onClick={() => setNotice(ownStory)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/></span><span>Your update</span></button>}</div></section>
             <div className="welcome-banner"><div className="banner-copy"><span className="banner-kicker"><Sparkles size={14}/> A PLACE FOR WHAT'S NEXT</span><h2>Big things begin<br/>with <span>connections.</span></h2><p>Share what you’re creating, find your community and open the door to new possibilities.</p><button onClick={() => document.getElementById("composer")?.focus()}>Share an update <ArrowUpRight size={16}/></button></div><div className="orbit-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><span className="brand-mark"><b>G</b><i>✦</i></span></div></div></div>
             
             <section className="composer-card"><div className="composer-top"><Avatar initials={account.initials} color={account.color}/><textarea id="composer" value={draft} onChange={event => setDraft(event.target.value)} placeholder="What would you like to share with your community?" rows={2}/></div><div className="composer-bottom"><span><Globe2 size={14}/> Public demo post · Local preview</span><button className="primary-button" onClick={publish} disabled={!draft.trim()}><Send size={15}/> Publish</button></div></section>
@@ -244,7 +249,10 @@ function App() {
         </main>
       </div>
 
-      <nav className="mobile-dock">{[{label:"Home" as Section,icon:Home},{label:"Videos" as Section,icon:Video},{label:"Messages" as Section,icon:MessageCircle},{label:"People" as Section,icon:Users},{label:"Profile" as Section,icon:UserRound},{label:"Notifications" as Section,icon:Bell}].map(({label,icon:Icon}) => <button key={label} className={section === label ? "dock-active" : ""} onClick={() => choose(label)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+      <nav className="mobile-dock">{[{label:"Home" as Section,icon:Home},{label:"Videos" as Section,icon:Video},{label:"Messages" as Section,icon:MessageCircle},{label:"People" as Section,icon:Users},{label:"Notifications" as Section,icon:Bell}].map(({label,icon:Icon}) => <button key={label} className={section === label ? "dock-active" : ""} onClick={() => choose(label)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+
+      {activeStory && <div className="story-viewer-backdrop" onClick={() => setActiveStory(null)}><section className={"story-viewer story-viewer-" + activeStory.color} onClick={event => event.stopPropagation()}><div className="story-viewer-progress"><i/></div><div className="story-viewer-head"><Avatar initials={activeStory.initials} color={activeStory.color} small/><strong>{activeStory.name}</strong><span>Demo story · 2h</span><button onClick={() => setActiveStory(null)} aria-label="Close story"><X size={20}/></button></div><div className="story-viewer-content"><strong>{activeStory.name}</strong><p>{activeStory.bio}</p><small>Sample story · Stories are preview-only</small></div></section></div>}
+      {showStoryComposer && <div className="modal-backdrop" onClick={() => setShowStoryComposer(false)}><section className="story-compose-modal" onClick={event => event.stopPropagation()}><div className="card-title-row"><div><h2>Add to your story</h2><p>Share a short text update · demo only</p></div><button className="icon-button" onClick={() => setShowStoryComposer(false)} aria-label="Close"><X size={18}/></button></div><textarea value={storyDraft} onChange={event => setStoryDraft(event.target.value)} placeholder="What would you like people to see?" rows={4}/><button className="primary-button" disabled={!storyDraft.trim()} onClick={() => {setOwnStory(storyDraft.trim());setStoryDraft("");setShowStoryComposer(false);setNotice("Your story was added to this browser preview only. It is not visible to other accounts.");}}>Share story</button></section></div>}
 
       {giftTarget && <div className="modal-backdrop" onClick={() => setGiftTarget(null)}><div className="gift-modal" onClick={event => event.stopPropagation()}><div className="card-title-row"><div><h2>Send a gift</h2><p>To {giftTarget.recipient} · demo only</p></div><button className="icon-button" onClick={() => setGiftTarget(null)}><X size={18}/></button></div><div className="gift-grid">{giftItems.map(item => <button className="gift-option" key={item.name} onClick={() => sendGift(item)}><strong>{item.emoji}</strong><span>{item.name}</span><small>{giftPriceLabel(item)}</small></button>)}</div><p className="muted-note">Grootplus gift commission: 0%. No payment is collected in this preview.</p></div></div>}
     </div>
