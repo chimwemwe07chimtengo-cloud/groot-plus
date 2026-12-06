@@ -618,3 +618,32 @@ body{font-size:16px}
  .welcome-wordmark{font-size:34px}
  .welcome-continue{min-height:54px;min-width:180px;font-size:16px}
 }
+
+
+/* Vertical short-form Reels experience */
+.reels-feed{display:grid;gap:18px;max-width:620px;margin:0 auto}
+.reel-card{height:min(78vh,820px);min-height:560px;position:relative;overflow:hidden;border-radius:22px;color:#fff;isolation:isolate;background:#142d57;box-shadow:0 12px 34px #10284b22}
+.reel-card.video-blue{background:radial-gradient(ellipse at 75% 24%,#8ec5ff 0,transparent 34%),linear-gradient(150deg,#10254a,#285fbd 55%,#142d57)}
+.reel-card.video-green{background:radial-gradient(ellipse at 25% 25%,#b4f2d8 0,transparent 32%),linear-gradient(150deg,#0b443b,#23876c 55%,#103c37)}
+.reel-card.video-violet{background:radial-gradient(ellipse at 75% 25%,#d6c1ff 0,transparent 34%),linear-gradient(150deg,#2a2054,#6650a5 55%,#231b43)}
+.reel-background-glow{position:absolute;inset:0;background:linear-gradient(180deg,#07142688 0%,transparent 25%,transparent 48%,#07142618 60%,#071426e8 100%);z-index:-1}
+.reel-top-label{position:absolute;top:20px;left:20px;font-size:14px;font-weight:800;letter-spacing:.2px;text-shadow:0 2px 8px #0008}
+.reel-center-play{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;display:grid;place-items:center;background:#ffffff2c;border:1px solid #ffffff9c;backdrop-filter:blur(8px)}
+.reel-caption{position:absolute;left:20px;right:88px;bottom:25px;display:grid;gap:8px;text-shadow:0 2px 8px #0009}
+.reel-caption strong{font-size:17px;font-weight:800}
+.reel-caption>span{font-size:21px;line-height:1.25;font-weight:800}
+.reel-caption p{font-size:14px;line-height:1.5;margin:0;color:#fff}
+.reel-caption small{font-size:12px;color:#f0f4ff}
+.reel-actions{position:absolute;right:17px;bottom:34px;display:grid;gap:20px}
+.reel-actions button{border:0;background:transparent;color:#fff;display:grid;justify-items:center;gap:5px;padding:3px;text-shadow:0 2px 8px #000b}
+.reel-actions button span{font-size:11px;font-weight:700}
+.reel-counter{position:absolute;top:20px;right:20px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000}
+@media(max-width:760px){
+ .reels-feed{gap:0;margin:-16px -14px 0}
+ .reel-card{height:calc(100dvh - 128px);min-height:520px;border-radius:0}
+ .reel-caption{left:16px;right:78px;bottom:22px}
+ .reel-caption>span{font-size:19px}
+ .reel-actions{right:12px;bottom:28px;gap:17px}
+ .mobile-dock{overflow-x:auto;gap:0}
+ .mobile-dock button{flex:1 0 16.66%;min-width:0}
+}
