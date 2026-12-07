@@ -69,7 +69,7 @@ export default function AccountReadyScreen({ user, onExplorePreview }: Props) {
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "var(--page-bg, #f4f7fb)", color: "var(--text, #172033)" }}>
       <section style={{ width: "100%", maxWidth: 520, padding: 28, borderRadius: 24, background: "var(--card-bg, #fff)", boxShadow: "0 18px 60px rgba(20,35,65,.10)", border: "1px solid rgba(120,140,170,.18)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 26 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 14, display: "grid", placeItems: "center", background: "#e9f2ff", color: "#2463b5", fontWeight: 800, fontSize: 22 }}>G+</div>
+          <div style={{ width: 44, height: 44, borderRadius: 14, display: "grid", placeItems: "center", background: "#e9f2ff", color: "#2463b5", fontWeight: 800, fontSize: 22 }}>{initials}</div>
           <div><strong style={{ fontSize: 20 }}>Grootplus</strong><div style={{ fontSize: 12, opacity: .65 }}>Your account</div></div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#16834a", marginBottom: 10 }}><CheckCircle2 size={20}/><strong>Authentication successful</strong></div>
