@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import MessagesPanel from "./components/MessagesPanel";
+import LiveCommunity from "./components/LiveCommunity";
 import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
@@ -74,8 +75,36 @@ function Avatar({ initials, color = "blue", small = false }: { initials: string;
 }
 
 function App() {
+  useEffect(() => {
+    let active = true;
+    async function loadMemberIdentity() {
+      if (!supabase) return;
+      const { data: authData } = await supabase.auth.getUser();
+      const user = authData.user;
+      if (!user) return;
+      const { data: profile } = await supabase.from("profiles")
+        .select("username,display_name,bio").eq("id", user.id).maybeSingle();
+      if (!active) return;
+      const displayName = String(profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split("@")[0] || "Grootplus member");
+      const initials = displayName.split(/\\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]?.toUpperCase()).join("") || "G";
+      setAccount({
+        ...demoAccounts[0],
+        id: user.id,
+        name: displayName,
+        handle: profile?.username ? "@" + profile.username : "@" + (user.email?.split("@")[0] || "member"),
+        initials,
+        role: "Grootplus member",
+        bio: profile?.bio || "",
+        region: "Member",
+        verification: "none",
+      });
+    }
+    void loadMemberIdentity();
+    return () => { active = false; };
+  }, []);
   const [section, setSection] = useState<Section>("Home");
   const [activeAccountId] = useState("horizon");
+  const [account, setAccount] = useState<DemoAccount>(demoAccounts[0]);
   const [, setBoostedEvents] = useState<string[]>([]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
@@ -121,8 +150,8 @@ function App() {
   const [showStoryComposer, setShowStoryComposer] = useState(false);
   const [ownStory, setOwnStory] = useState("");
 
-  const account = demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
   const profileAccount = demoAccounts.find(item => item.id === selectedProfileId) || account;
+  const showLiveCommunity = ["Home", "People", "Profile"].includes(section);
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
   const displayedPrice = annual ? Number((Number(suggestedPrice) * 10).toFixed(2)) : suggestedPrice;
@@ -215,7 +244,7 @@ function App() {
 
       <div className="layout">
         <aside className={"sidebar" + (mobileMenu ? " sidebar-open" : "")}><div className="sidebar-overlay-head"><strong>Grootplus menu</strong><button className="sidebar-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={22}/></button></div>
-          <button className="sidebar-profile" onClick={() => choose("Profile")}><Avatar initials={account.initials} color={account.color}/><span className="sidebar-profile-copy"><strong>{account.name} <AccountTick level={account.verification}/></strong><small>{account.handle} · Demo account</small><small>{account.role}</small></span><ChevronRight size={16}/></button>
+          <button className="sidebar-profile" onClick={() => choose("Profile")}><Avatar initials={account.initials} color={account.color}/><span className="sidebar-profile-copy"><strong>{account.name} <AccountTick level={account.verification}/></strong><small>{account.handle} · Member account</small><small>{account.role}</small></span><ChevronRight size={16}/></button>
           {navGroups.map(group => <div className="nav-group" key={group.title}><div className="sidebar-label">{group.title}</div><nav className="main-nav">{group.items.map(({ label, icon: Icon }) => <button key={label} className={section === label ? "nav-item active" : "nav-item"} onClick={() => choose(label)}><Icon size={18}/><span>{label}</span></button>)}</nav></div>)}
           <div className="sidebar-divider"/>
           <button className="theme-toggle" onClick={() => setDarkMode(!darkMode)}><span className="theme-toggle-icon">{darkMode ? <Sun size={16}/> : <Moon size={16}/>}</span><span>{darkMode ? "Light mode" : "Dark mode"}</span><span className={"theme-switch" + (darkMode ? " on" : "")}><i/></span></button>
@@ -226,6 +255,7 @@ function App() {
         <main className="feed-column">
           <div className="page-heading"><div><div className="eyebrow">YOUR WORLD, OPEN</div><h1>{title[section]}</h1><p>{section === "Home" ? "A place for ideas, stories, videos and people." : section === "Monetisation" ? "Support creators and explore your own earning tools." : "Explore the Grootplus community preview."}</p></div><button className="round-action" onClick={() => choose("Settings")} aria-label="Preferences"><Globe2 size={18}/></button></div>
 
+          {showLiveCommunity ? <LiveCommunity mode={section.toLowerCase() as "home" | "people" | "profile"}/> : <>
           {section === "Home" && <>
             <section className="stories-section" aria-label="Stories"><div className="stories-heading"><strong>Stories</strong><span>Share a moment · 24 hours</span></div><div className="stories-row"><button className="story-item add-story" onClick={() => setShowStoryComposer(true)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/><i>+</i></span><span>Your story</span></button>{suggestedPeople.map(person => <button className="story-item" key={person.id} onClick={() => setActiveStory(person)}><span className="story-ring story-blue"><Avatar initials={person.initials} color={person.color}/></span><span>{person.name.replace("Groot ","")}</span></button>)}{ownStory && <button className="story-item" onClick={() => setNotice(ownStory)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/></span><span>Your update</span></button>}</div></section>
             <div className="welcome-banner"><div className="banner-copy"><span className="banner-kicker"><Sparkles size={14}/> A PLACE FOR WHAT'S NEXT</span><h2>Big things begin<br/>with <span>connections.</span></h2><p>Share what you’re creating, find your community and open the door to new possibilities.</p><button onClick={() => document.getElementById("composer")?.focus()}>Share an update <ArrowUpRight size={16}/></button></div><div className="orbit-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><span className="brand-mark"><b>G</b><i>✦</i></span></div></div></div>
@@ -272,9 +302,10 @@ function App() {
             <section className="settings-card"><h2>Recent gift activity · Preview</h2>{giftHistory.length ? giftHistory.slice(0,5).map((gift,index) => <div className="revenue-rule" key={index}><span>{gift}</span><b>0% commission</b></div>) : <p>No gifts in this demo session yet. Try sending one from a post's comments.</p>}</section>
           </div>}
 
-          {section === "Settings" && <div className="settings-layout"><div className="settings-tabs">{["Account","Privacy","Appearance"].map(tab => <button className={settingsTab === tab ? "selected" : ""} key={tab} onClick={() => setSettingsTab(tab)}>{tab}</button>)}</div><div className="settings-card"><h2>{settingsTab} settings</h2><p>{settingsTab === "Account" ? "You are using a fictional local demo account. Authentication is not connected." : settingsTab === "Privacy" ? "Privacy, blocking and reporting controls must be completed before real member accounts launch." : "Choose your appearance for this browser."}</p>{settingsTab === "Account" && <><div className="revenue-rule"><span>Demo identity</span><b>{account.handle}</b></div><div className="revenue-rule"><span>Account region</span><b>{account.region}</b></div></>}{settingsTab === "Privacy" && <div className="preview-disclaimer"><strong>Safety before public accounts</strong><p>Real account privacy, age protections, reporting, blocking and moderation are required before opening registration.</p></div>}{settingsTab === "Appearance" && <button className="theme-switch-button enabled" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "Switch to light" : "Switch to dark"}</button>}</div></div>}
+          {section === "Settings" && <div className="settings-layout"><div className="settings-tabs">{["Account","Privacy","Appearance"].map(tab => <button className={settingsTab === tab ? "selected" : ""} key={tab} onClick={() => setSettingsTab(tab)}>{tab}</button>)}</div><div className="settings-card"><h2>{settingsTab} settings</h2><p>{settingsTab === "Account" ? "Your member account is authenticated and connected to Supabase." : settingsTab === "Privacy" ? "Privacy, blocking and reporting controls must be completed before real member accounts launch." : "Choose your appearance for this browser."}</p>{settingsTab === "Account" && <><div className="revenue-rule"><span>Member identity</span><b>{account.handle}</b></div><div className="revenue-rule"><span>Account region</span><b>{account.region}</b></div></>}{settingsTab === "Privacy" && <div className="preview-disclaimer"><strong>Safety before public accounts</strong><p>Real account privacy, age protections, reporting, blocking and moderation are required before opening registration.</p></div>}{settingsTab === "Appearance" && <button className="theme-switch-button enabled" onClick={() => setDarkMode(!darkMode)}>{darkMode ? "Switch to light" : "Switch to dark"}</button>}</div></div>}
 
-          {section === "Help" && <div className="help-list"><div className="help-card"><ShieldCheck/><div><h3>Safety and privacy</h3><p>Demo profiles are fictional. Do not enter personal or payment information.</p></div></div><div className="help-card"><Wallet/><div><h3>Subscriptions and gifts</h3><p>Creator subscriptions and gifts are simulated. The agreed model is 5% Grootplus commission on the first subscription payment only, 0% on renewals and 0% on gifts.</p></div></div><div className="help-card"><ImageIcon/><div><h3>Original media quality</h3><p>The planned media system keeps original uploads untouched and creates optimised delivery copies. Upload storage and processing are not connected in this preview.</p></div></div><div className="help-card"><Wallet/><div><h3>Monetisation terms and safeguards</h3><p>Subscription owners set their own benefits and choose from suggested regional prices. Grootplus receives 5% only on the first successful subscription payment between the same two accounts; renewals and gifts carry 0% Grootplus commission. Provider fees, taxes, refunds and chargebacks are separate. Re-subscribing after cancellation does not trigger a second platform commission. Earnings remain pending until payment settlement and payout eligibility checks. Earnings are not guaranteed, and real monetisation requires age eligibility, identity, payment and legal checks. Ads and boosted posts must be labelled clearly; boosting does not guarantee reach.</p></div></div><div className="preview-disclaimer"><strong>About this release</strong><p>Grootplus is an interactive product preview. Posts, follows, gifts, subscriptions and messages are stored only in this browser session. No real accounts or shared content are available yet.</p></div></div>}
+          {section === "Help" && <div className="help-list"><div className="help-card"><ShieldCheck/><div><h3>Safety and privacy</h3><p>Member profiles are connected to Supabase. Privacy, blocking and reporting controls are still being completed.</p></div></div><div className="help-card"><Wallet/><div><h3>Subscriptions and gifts</h3><p>Creator subscriptions and gifts are simulated. The agreed model is 5% Grootplus commission on the first subscription payment only, 0% on renewals and 0% on gifts.</p></div></div><div className="help-card"><ImageIcon/><div><h3>Original media quality</h3><p>The planned media system keeps original uploads untouched and creates optimised delivery copies. Upload storage and processing are not connected in this preview.</p></div></div><div className="help-card"><Wallet/><div><h3>Monetisation terms and safeguards</h3><p>Subscription owners set their own benefits and choose from suggested regional prices. Grootplus receives 5% only on the first successful subscription payment between the same two accounts; renewals and gifts carry 0% Grootplus commission. Provider fees, taxes, refunds and chargebacks are separate. Re-subscribing after cancellation does not trigger a second platform commission. Earnings remain pending until payment settlement and payout eligibility checks. Earnings are not guaranteed, and real monetisation requires age eligibility, identity, payment and legal checks. Ads and boosted posts must be labelled clearly; boosting does not guarantee reach.</p></div></div><div className="preview-disclaimer"><strong>About this release</strong><p>Grootplus is an interactive product preview. Profiles, posts, follows, likes, comments and messages use connected Supabase tables. Stories, Reels, communities, events and monetisation tools remain previews.</p></div></div>}
+          </>}
         </main>
       </div>
 

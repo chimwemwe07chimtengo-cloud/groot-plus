@@ -1,21 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Send, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { Search, Send, MessageCircle, Pencil, Trash2, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
-  getMyConversations, markConversationRead, sendMessage, subscribeToConversation,
-  type Conversation, type Message,
+  getMessageReactions, getMyConversations, markConversationRead, sendMessage,
+  subscribeToConversation, addMessageReaction, removeMessageReaction,
+  type Conversation, type Message, type MessageReaction,
 } from "../lib/messaging";
 
 type Person = { id: string; username: string | null; display_name: string; avatar_url: string | null };
+const QUICK_REACTIONS = ["👍", "❤️", "😂", "👏"];
+
 export default function MessagesPanel() {
   const [userId, setUserId] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [reactions, setReactions] = useState<MessageReaction[]>([]);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
+  const [selectedPeopleIds, setSelectedPeopleIds] = useState<string[]>([]);
+  const [groupTitle, setGroupTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,6 +44,8 @@ export default function MessagesPanel() {
   const refreshMessages = useCallback(async (conversationId: string) => {
     const rows = await getConversationMessages(conversationId);
     setMessages(rows);
+    const messageReactions = await getMessageReactions(rows.map((message) => message.id));
+    setReactions(messageReactions);
     await markConversationRead(conversationId);
   }, []);
 
@@ -64,7 +72,7 @@ export default function MessagesPanel() {
   }, [refreshConversations]);
 
   useEffect(() => {
-    if (!selectedId) { setMessages([]); return; }
+    if (!selectedId) { setMessages([]); setReactions([]); return; }
     let active = true;
     void refreshMessages(selectedId).catch((err) => {
       if (active) setError(err instanceof Error ? err.message : "Could not load this conversation.");
@@ -103,8 +111,25 @@ export default function MessagesPanel() {
       setSelectedId(id);
       setSearch("");
       setPeople([]);
+      setSelectedPeopleIds([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start conversation.");
+    } finally { setBusy(false); }
+  }
+
+  async function startGroupConversation() {
+    if (selectedPeopleIds.length < 2 || busy) return;
+    setBusy(true); setError("");
+    try {
+      const id = await createConversation(selectedPeopleIds, groupTitle.trim() || "Grootplus group");
+      await refreshConversations();
+      setSelectedId(id);
+      setSearch("");
+      setPeople([]);
+      setSelectedPeopleIds([]);
+      setGroupTitle("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create the group conversation.");
     } finally { setBusy(false); }
   }
 
@@ -145,53 +170,82 @@ export default function MessagesPanel() {
     } finally { setBusy(false); }
   }
 
-  const displayName = (person: { profile?: Person | null; user_id?: string }) =>
+  async function toggleReaction(messageId: string, emoji: string) {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const existing = reactions.some((item) => item.message_id === messageId && item.user_id === userId && item.emoji === emoji);
+      if (existing) await removeMessageReaction(messageId, emoji);
+      else await addMessageReaction(messageId, emoji);
+      setReactions(await getMessageReactions(messages.map((message) => message.id)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reaction could not be saved.");
+    } finally { setBusy(false); }
+  }
+
+  const displayName = (person: { profile?: Person | null }) =>
     person.profile?.display_name || person.profile?.username || "Grootplus member";
 
-  return <section className="settings-card" style={{ padding: 18 }}>
-    <div className="card-title-row"><div><h2>Messages</h2><p>Your private conversations, synced through your Grootplus account.</p></div><MessageCircle size={22}/></div>
+  return <section className="settings-card messages-panel" style={{ padding: 18 }}>
+    <div className="card-title-row"><div><h2>Messages</h2><p>Private and group conversations with Grootplus members.</p></div><MessageCircle size={22}/></div>
     {error && <div className="preview-disclaimer" role="alert"><strong>Messages notice</strong><p>{error}</p></div>}
-    {loading ? <p>Loading your conversations…</p> : !userId ? <p>Sign in to access your conversations.</p> : <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.85fr) minmax(0, 1.4fr)", gap: 16, minHeight: 420 }}>
-      <div style={{ minWidth: 0 }}>
-        <label style={{ display: "flex", gap: 8, alignItems: "center", border: "1px solid var(--border, #dce2eb)", borderRadius: 12, padding: "9px 11px" }}>
-          <Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a person" aria-label="Find a person" style={{ minWidth: 0, width: "100%", border: 0, outline: 0, background: "transparent" }}/>
-        </label>
-        {people.map((person) => <button key={person.id} onClick={() => void startConversation(person)} disabled={busy} style={{ display: "block", width: "100%", textAlign: "left", padding: 12, border: 0, borderBottom: "1px solid var(--border, #e5e9f0)", background: "transparent", cursor: "pointer" }}>
-          <strong>{person.display_name || person.username || "Grootplus member"}</strong><small style={{ display: "block", opacity: .7 }}>@{person.username || "member"} · Start conversation</small>
-        </button>)}
-        <div style={{ marginTop: 12 }}>
+    {loading ? <p>Loading your conversations…</p> : !userId ? <p>Sign in to access your conversations.</p> : <div className="messages-layout">
+      <div className="messages-sidebar">
+        <label className="messages-search"><Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a person" aria-label="Find a person"/></label>
+        {people.map((person) => <div className="messages-person-result" key={person.id}>
+          <label><input type="checkbox" checked={selectedPeopleIds.includes(person.id)} onChange={(event) => setSelectedPeopleIds((current) => event.target.checked ? [...current, person.id] : current.filter((id) => id !== person.id))}/><span><strong>{person.display_name || person.username || "Member"}</strong><small>@{person.username || "member"}</small></span></label>
+          <button className="outline-button compact" onClick={() => void startConversation(person)} disabled={busy}>Message</button>
+        </div>)}
+        {selectedPeopleIds.length > 0 && <div className="messages-group-create">
+          <strong><Users size={15}/> New group ({selectedPeopleIds.length} selected)</strong>
+          <input value={groupTitle} onChange={(event) => setGroupTitle(event.target.value)} placeholder="Group name (optional)" maxLength={80}/>
+          <button className="primary-button" disabled={busy || selectedPeopleIds.length < 2} onClick={() => void startGroupConversation()}>Create group</button>
+          {selectedPeopleIds.length < 2 && <small>Select at least two people to create a group.</small>}
+        </div>}
+        <div className="messages-conversation-list">
           {conversations.map((conversation) => {
             const other = conversation.conversation_members.find((member) => member.user_id !== userId);
-            const label = conversation.title || (other ? displayName(other) : "Conversation");
-            return <button key={conversation.id} onClick={() => { setSelectedId(conversation.id); setActionId(""); }} style={{ display: "block", width: "100%", textAlign: "left", padding: 12, border: 0, borderRadius: 10, background: selectedId === conversation.id ? "var(--surface-strong, #edf2fa)" : "transparent", cursor: "pointer" }}>
-              <strong>{label}</strong><small style={{ display: "block", opacity: .7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{conversation.latest_message?.deleted_at ? "This message was deleted" : conversation.latest_message?.body || "No messages yet"}</small>
+            const label = conversation.title || (conversation.is_group ? "Group conversation" : other ? displayName(other) : "Conversation");
+            return <button key={conversation.id} onClick={() => { setSelectedId(conversation.id); setActionId(""); }} className={selectedId === conversation.id ? "messages-conversation selected" : "messages-conversation"}>
+              <strong>{label}</strong><small>{conversation.latest_message?.deleted_at ? "This message was deleted" : conversation.latest_message?.body || "No messages yet"}</small>
             </button>;
           })}
-          {conversations.length === 0 && people.length === 0 && <p style={{ opacity: .7, padding: 10 }}>No conversations yet. Search for a member above to start one.</p>}
+          {conversations.length === 0 && people.length === 0 && <p className="messages-empty">No conversations yet. Search for a member above to start one.</p>}
         </div>
       </div>
-      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid var(--border, #e5e9f0)", borderRadius: 14, overflow: "hidden" }}>
+      <div className="messages-thread">
         {selected ? <>
-          <div style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e9f0)" }}><strong>{selected.title || (otherMembers[0] ? displayName(otherMembers[0]) : "Conversation")}</strong><small style={{ display: "block", opacity: .65 }}>{selected.is_group ? "Group conversation" : "Private conversation"}</small></div>
-          <div style={{ flex: 1, minHeight: 260, maxHeight: 430, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
-            {messages.map((message) => <div key={message.id} style={{ alignSelf: message.sender_id === userId ? "flex-end" : "flex-start", maxWidth: "88%" }}>
-              <button onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at} style={{ border: 0, borderRadius: 14, padding: "10px 12px", textAlign: "left", background: message.sender_id === userId ? "var(--primary, #2864e8)" : "var(--surface-strong, #edf2fa)", color: message.sender_id === userId ? "white" : "inherit" }}>
-                {message.deleted_at ? <em>This message was deleted</em> : message.body}
-              </button>
-              <small style={{ display: "block", opacity: .65, marginTop: 3 }}>{new Date(message.created_at).toLocaleString()}{message.edited_at ? " · edited" : ""}</small>
-              {actionId === message.id && message.sender_id === userId && !message.deleted_at && <div style={{ display: "flex", gap: 6, marginTop: 5 }}>
-                {Date.now() - new Date(message.created_at).getTime() <= 15 * 60 * 1000 && <button className="outline-button compact" onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
-                <button className="outline-button compact" onClick={() => void removeMessage(message)} disabled={busy}><Trash2 size={13}/> Delete</button>
-              </div>}
-              {editingId === message.id && <div style={{ display: "flex", gap: 6, marginTop: 6 }}><input value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={10000}/><button className="primary-button" onClick={() => void saveEdit(message)} disabled={busy || !editDraft.trim()}>Save</button><button className="outline-button compact" onClick={() => setEditingId("")}>Cancel</button></div>}
-            </div>)}
-            {messages.length === 0 && <p style={{ opacity: .7 }}>This is the beginning of your conversation.</p>}
+          <div className="messages-thread-head"><strong>{selected.title || (selected.is_group ? "Group conversation" : otherMembers[0] ? displayName(otherMembers[0]) : "Conversation")}</strong><small>{selected.is_group ? `Group · ${otherMembers.length + 1} members` : "Private conversation"}</small></div>
+          <div className="messages-thread-body">
+            {messages.map((message) => {
+              const messageReactions = reactions.filter((item) => item.message_id === message.id);
+              return <div key={message.id} className={message.sender_id === userId ? "message-item own-message" : "message-item"}>
+                <button className={message.sender_id === userId ? "message-bubble own" : "message-bubble"} onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at}>
+                  {message.deleted_at ? <em>This message was deleted</em> : message.body}
+                </button>
+                <small className="message-time">{new Date(message.created_at).toLocaleString()}{message.edited_at ? " · edited" : ""}</small>
+                {messageReactions.length > 0 && <div className="message-reaction-list">{QUICK_REACTIONS.map((emoji) => {
+                  const count = messageReactions.filter((item) => item.emoji === emoji).length;
+                  const mine = messageReactions.some((item) => item.emoji === emoji && item.user_id === userId);
+                  return count > 0 ? <button key={emoji} className={mine ? "message-reaction mine" : "message-reaction"} onClick={() => void toggleReaction(message.id, emoji)}>{emoji} {count}</button> : null;
+                })}</div>}
+                {actionId === message.id && !message.deleted_at && <div className="message-context-actions">
+                  {QUICK_REACTIONS.map((emoji) => <button key={emoji} className="message-quick-reaction" onClick={() => void toggleReaction(message.id, emoji)} aria-label={`React ${emoji}`}>{emoji}</button>)}
+                  {message.sender_id === userId && <>
+                    {Date.now() - new Date(message.created_at).getTime() <= 15 * 60 * 1000 && <button className="outline-button compact" onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
+                    <button className="outline-button compact" onClick={() => void removeMessage(message)} disabled={busy}><Trash2 size={13}/> Delete</button>
+                  </>}
+                </div>}
+                {editingId === message.id && <div className="messages-edit-row"><input value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={10000}/><button className="primary-button" onClick={() => void saveEdit(message)} disabled={busy || !editDraft.trim()}>Save</button><button className="outline-button compact" onClick={() => setEditingId("")}>Cancel</button></div>}
+              </div>;
+            })}
+            {messages.length === 0 && <p className="messages-empty">This is the beginning of your conversation.</p>}
           </div>
-          <form onSubmit={submitMessage} style={{ display: "flex", gap: 8, padding: 10, borderTop: "1px solid var(--border, #e5e9f0)" }}>
-            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" style={{ minWidth: 0, flex: 1 }}/>
+          <form onSubmit={submitMessage} className="messages-compose">
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message"/>
             <button className="primary-button" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={15}/></button>
           </form>
-        </> : <div style={{ margin: "auto", textAlign: "center", padding: 24, opacity: .7 }}><MessageCircle size={30}/><p>Select a conversation or find a member to message.</p></div>}
+        </> : <div className="messages-no-selection"><MessageCircle size={30}/><p>Select a conversation or find a member to message.</p></div>}
       </div>
     </div>}
   </section>;
