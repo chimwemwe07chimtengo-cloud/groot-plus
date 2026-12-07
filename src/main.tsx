@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
+import type { Session } from "@supabase/supabase-js";
 import App from "./App";
+import AccountReadyScreen from "./components/AccountReadyScreen";
 import AuthScreen from "./components/AuthScreen";
 import WelcomeScreen from "./components/WelcomeScreen";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -8,8 +10,8 @@ import "./styles.css";
 
 function Root() {
   const [sessionReady, setSessionReady] = useState(!isSupabaseConfigured);
-  const [session, setSession] = useState<unknown>(null);
-  const [screen, setScreen] = useState<"welcome" | "auth" | "app">("welcome");
+  const [session, setSession] = useState<Session | null>(null);
+  const [screen, setScreen] = useState<"welcome" | "auth" | "account" | "app">("welcome");
 
   useEffect(() => {
     if (!supabase) return;
@@ -19,21 +21,24 @@ function Root() {
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      if (!nextSession) setScreen((current) => current === "welcome" ? "welcome" : "auth");
+      if (nextSession) setScreen("account");
+      else setScreen((current) => current === "welcome" ? "welcome" : "auth");
     });
     return () => listener.subscription.unsubscribe();
   }, []);
 
   const continueFromWelcome = () => {
     if (isSupabaseConfigured && !sessionReady) return;
-    setScreen(session ? "app" : "auth");
+    setScreen(session ? "account" : "auth");
   };
 
-  // Returning signed-in users see the brand animation, then enter the homepage automatically.
   if (screen === "welcome") {
     return <WelcomeScreen onContinue={continueFromWelcome} returningUser={sessionReady && !!session} showGetStarted={sessionReady && !session} />;
   }
-  if (screen === "app" || session) return <App />;
+  if (screen === "account" && session) {
+    return <AccountReadyScreen user={session.user} onExplorePreview={() => setScreen("app")} />;
+  }
+  if (screen === "app") return <App />;
   return <AuthScreen onPreview={() => setScreen("app")} />;
 }
 
