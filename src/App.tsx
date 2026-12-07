@@ -151,6 +151,7 @@ function App() {
   const [ownStory, setOwnStory] = useState("");
 
   const profileAccount = demoAccounts.find(item => item.id === selectedProfileId) || account;
+  const showLiveCommunity = ["Home", "People", "Profile"].includes(section);
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
   const displayedPrice = annual ? Number((Number(suggestedPrice) * 10).toFixed(2)) : suggestedPrice;
@@ -254,7 +255,7 @@ function App() {
         <main className="feed-column">
           <div className="page-heading"><div><div className="eyebrow">YOUR WORLD, OPEN</div><h1>{title[section]}</h1><p>{section === "Home" ? "A place for ideas, stories, videos and people." : section === "Monetisation" ? "Support creators and explore your own earning tools." : "Explore the Grootplus community preview."}</p></div><button className="round-action" onClick={() => choose("Settings")} aria-label="Preferences"><Globe2 size={18}/></button></div>
 
-          {(section === "Home" || section === "People" || section === "Profile") ? <LiveCommunity mode={section.toLowerCase() as "home" | "people" | "profile"}/> : <>
+          {showLiveCommunity ? <LiveCommunity mode={section.toLowerCase() as "home" | "people" | "profile"}/> : <>
           {section === "Home" && <>
             <section className="stories-section" aria-label="Stories"><div className="stories-heading"><strong>Stories</strong><span>Share a moment · 24 hours</span></div><div className="stories-row"><button className="story-item add-story" onClick={() => setShowStoryComposer(true)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/><i>+</i></span><span>Your story</span></button>{suggestedPeople.map(person => <button className="story-item" key={person.id} onClick={() => setActiveStory(person)}><span className="story-ring story-blue"><Avatar initials={person.initials} color={person.color}/></span><span>{person.name.replace("Groot ","")}</span></button>)}{ownStory && <button className="story-item" onClick={() => setNotice(ownStory)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/></span><span>Your update</span></button>}</div></section>
             <div className="welcome-banner"><div className="banner-copy"><span className="banner-kicker"><Sparkles size={14}/> A PLACE FOR WHAT'S NEXT</span><h2>Big things begin<br/>with <span>connections.</span></h2><p>Share what you’re creating, find your community and open the door to new possibilities.</p><button onClick={() => document.getElementById("composer")?.focus()}>Share an update <ArrowUpRight size={16}/></button></div><div className="orbit-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><span className="brand-mark"><b>G</b><i>✦</i></span></div></div></div>
