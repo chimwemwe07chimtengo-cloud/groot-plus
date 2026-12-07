@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Send, MessageCircle, Pencil, Trash2, Users, Smile } from "lucide-react";
+import { Search, Send, MessageCircle, Pencil, Trash2, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
