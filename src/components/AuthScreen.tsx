@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import { Leaf, Mail, Phone, ArrowRight, LoaderCircle, Eye, EyeOff } from "lucide-react";
+import { Leaf, Mail, Phone, ArrowRight, LoaderCircle, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 
 type Props = { onPreview: () => void };
 
@@ -17,51 +17,115 @@ export default function AuthScreen({ onPreview }: Props) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [phoneVerificationPending, setPhoneVerificationPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!supabase) { setNotice("Account services are not connected yet. Add the Supabase project settings to activate sign-in."); return; }
     setBusy(true); setNotice("");
     try {
       if (method === "phone") {
-        const { error } = await supabase.auth.signInWithOtp({ phone: phone.trim(), options: { shouldCreateUser: mode === "signup", data: { full_name: name } } });
+        if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
+          throw new Error("Enter your mobile number in international format, for example +265991234567.");
+        }
+        const { error } = await supabase.auth.signInWithOtp({
+          phone: phone.trim(),
+          options: {
+            shouldCreateUser: mode === "signup",
+            data: { full_name: name.trim(), display_name: name.trim() },
+          },
+        });
         if (error) throw error;
-        setNotice("A verification code has been requested. Follow the SMS instructions to continue.");
+        setPhoneVerificationPending(true);
+        setNotice("Verification code requested. Enter the code sent to your phone.");
       } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name }, emailRedirectTo: window.location.origin } });
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: name.trim(), display_name: name.trim() },
+            emailRedirectTo: window.location.origin,
+          },
+        });
         if (error) throw error;
-        setNotice("Check your email for the confirmation link before signing in.");
+        setNotice("Your registration was submitted. Check your email for the confirmation link before signing in.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       }
-    } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to complete sign-in."); }
-    finally { setBusy(false); }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to complete registration.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyPhone(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!supabase) return;
+    if (!/^\d{6,8}$/.test(otp.trim())) { setNotice("Enter the verification code from your SMS."); return; }
+    setBusy(true); setNotice("");
+    try {
+      const { error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: otp.trim(), type: "sms" });
+      if (error) throw error;
+      setNotice("Phone verified. Your Grootplus account is ready.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not verify that code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendPhoneCode() {
+    if (!supabase) return;
+    setBusy(true); setNotice("");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: phone.trim(),
+        options: { shouldCreateUser: mode === "signup", data: { full_name: name.trim(), display_name: name.trim() } },
+      });
+      if (error) throw error;
+      setNotice("A new verification code has been requested.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not resend the code.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function social(provider: "google" | "facebook" | "twitter") {
     if (!supabase) { setNotice("Social sign-in becomes available after Supabase is connected."); return; }
+    setBusy(true);
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } });
-    if (error) setNotice(error.message);
+    if (error) { setNotice(error.message); setBusy(false); }
+  }
+
+  function changeMethod(next: "email" | "phone") {
+    setMethod(next);
+    setPhoneVerificationPending(false);
+    setOtp("");
+    setNotice("");
   }
 
   return <main className="auth-shell">
     <section className="auth-card">
       <div className="auth-brand"><div className="auth-symbol"><b>G</b><span>＋</span><Leaf size={14}/></div><strong>Groot<span>plus</span></strong></div>
       <div className="auth-welcome"><h1>{mode === "signup" ? "Your world starts here." : "Welcome back."}</h1><p>Connect with people, share ideas and discover what’s next.</p></div>
-      <div className="auth-mode"><button className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}>Create account</button><button className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Log in</button></div>
-      <form onSubmit={submit} className="auth-form">
-        {mode === "signup" && <label>Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" autoComplete="name"/></label>}
-        <div className="auth-method"><button type="button" className={method === "email" ? "active" : ""} onClick={()=>setMethod("email")}><Mail size={15}/> Email</button><button type="button" className={method === "phone" ? "active" : ""} onClick={()=>setMethod("phone")}><Phone size={15}/> Mobile number</button></div>
-        {method === "email" ? <><label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<div className="password-field"><input required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete={mode === "signup" ? "new-password" : "current-password"}/><button type="button" className="password-visibility" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button></div></label></> : <label>Mobile number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+265..." autoComplete="tel"/></label>}
-        <button className="auth-submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17}/> : null}{mode === "signup" ? "Create account" : method === "phone" ? "Send verification code" : "Log in"} <ArrowRight size={16}/></button>
+      <div className="auth-mode"><button className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setPhoneVerificationPending(false); setNotice(""); }}>Create account</button><button className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setPhoneVerificationPending(false); setNotice(""); }}>Log in</button></div>
+      <form onSubmit={method === "phone" && phoneVerificationPending ? verifyPhone : submit} className="auth-form">
+        {mode === "signup" && !phoneVerificationPending && <label>Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" autoComplete="name"/></label>}
+        <div className="auth-method"><button type="button" className={method === "email" ? "active" : ""} onClick={()=>changeMethod("email")}><Mail size={15}/> Email</button><button type="button" className={method === "phone" ? "active" : ""} onClick={()=>changeMethod("phone")}><Phone size={15}/> Mobile number</button></div>
+        {method === "email" ? <><label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<div className="password-field"><input required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete={mode === "signup" ? "new-password" : "current-password"}/><button type="button" className="password-visibility" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button></div></label></> : phoneVerificationPending ? <><label>Mobile number<input type="tel" value={phone} readOnly/></label><label>SMS verification code<input required inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,8))} placeholder="Enter code"/></label><button type="button" className="auth-preview" onClick={()=>{setPhoneVerificationPending(false);setOtp("");setNotice("");}}>Change phone number</button></> : <label>Mobile number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+265..." autoComplete="tel"/></label>}
+        <button className="auth-submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17}/> : phoneVerificationPending ? <CheckCircle2 size={17}/> : null}{phoneVerificationPending ? "Verify phone number" : method === "phone" && mode === "login" ? "Send verification code" : mode === "signup" ? "Create account" : "Log in"} <ArrowRight size={16}/></button>
+        {method === "phone" && phoneVerificationPending && <button type="button" className="auth-preview" disabled={busy} onClick={resendPhoneCode}>Resend verification code</button>}
       </form>
       <div className="auth-divider"><span/>or continue with<span/></div>
-      <div className="auth-socials"><button aria-label="Continue with Google" onClick={()=>social("google")}><SocialMark kind="google"/></button><button aria-label="Continue with Facebook" onClick={()=>social("facebook")}><SocialMark kind="facebook"/></button><button aria-label="Continue with X" onClick={()=>social("twitter")}><SocialMark kind="x"/></button><button aria-label="Instagram sign-in coming soon" disabled title="Instagram sign-in coming soon"><SocialMark kind="instagram"/></button></div>
+      <div className="auth-socials"><button aria-label="Continue with Google" disabled={busy} onClick={()=>social("google")}><SocialMark kind="google"/></button><button aria-label="Continue with Facebook" disabled={busy} onClick={()=>social("facebook")}><SocialMark kind="facebook"/></button><button aria-label="Continue with X" disabled={busy} onClick={()=>social("twitter")}><SocialMark kind="x"/></button><button aria-label="Instagram sign-in coming soon" disabled title="Instagram sign-in coming soon"><SocialMark kind="instagram"/></button></div>
       {notice && <p className="auth-notice" role="status">{notice}</p>}
       <p className="auth-terms">By continuing, you agree to use Grootplus respectfully and follow its community rules.</p>
       <button className="auth-preview" onClick={onPreview}>Explore preview instead</button>
