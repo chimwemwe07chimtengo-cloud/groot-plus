@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Heart, MessageCircle, Send, UserRound, Users, RefreshCw, Save, Edit3 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
@@ -29,7 +29,7 @@ type SocialComment = {
   created_at: string;
 };
 
-const panelStyle: React.CSSProperties = {
+const panelStyle: CSSProperties = {
   background: "var(--card-bg, #fff)", border: "1px solid rgba(120,140,170,.2)",
   borderRadius: 18, padding: 18, marginBottom: 16,
 };
@@ -47,6 +47,7 @@ export default function LiveCommunity({ mode }: { mode: Mode }) {
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [postDraft, setPostDraft] = useState("");
   const [selectedProfileId, setSelectedProfileId] = useState("");
+  const [viewingProfile, setViewingProfile] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [bioDraft, setBioDraft] = useState("");
@@ -245,20 +246,21 @@ export default function LiveCommunity({ mode }: { mode: Mode }) {
   }
 
   function profileButton(person: Profile) {
-    return <button className="outline-button compact" onClick={() => setSelectedProfileId(person.id)}>View profile</button>;
+    return <button className="outline-button compact" onClick={() => { setSelectedProfileId(person.id); setViewingProfile(true); }}>View profile</button>;
   }
 
   if (loading) return <div style={panelStyle}>Loading your live Grootplus community…</div>;
   if (error && !myProfile) return <div style={panelStyle}><strong>Live community unavailable</strong><p>{error}</p><button className="outline-button" onClick={() => { setError(""); setLoading(true); loadCommunity().catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load.")).finally(() => setLoading(false)); }}><RefreshCw size={15}/> Try again</button></div>;
 
-  const visiblePosts = mode === "profile" ? posts.filter((post) => post.author_id === (selectedProfileId || userId)) : posts;
-  const profileToShow = mode === "profile" ? (selectedProfileId ? selectedProfile : myProfile) : myProfile;
+  const showingProfile = mode === "profile" || viewingProfile;
+  const visiblePosts = showingProfile ? posts.filter((post) => post.author_id === (selectedProfileId || userId)) : posts;
+  const profileToShow = showingProfile ? (selectedProfileId ? selectedProfile : myProfile) : myProfile;
 
   return <div className="live-community">
     {error && <div role="alert" style={{ ...panelStyle, color: "#b45309" }}>{error}</div>}
     {notice && <div role="status" style={{ ...panelStyle, color: "#16834a" }}>{notice}</div>}
 
-    {mode === "home" && <>
+    {mode === "home" && !viewingProfile && <>
       <section style={panelStyle}>
         <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
           <div className="avatar blue">{(myProfile?.display_name || "G").split(/\\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</div>
@@ -279,7 +281,7 @@ export default function LiveCommunity({ mode }: { mode: Mode }) {
         <div style={{ display: "flex", gap: 18, flexWrap: "wrap", borderTop: "1px solid rgba(120,140,170,.16)", paddingTop: 12 }}>
           <button className="post-action" onClick={() => toggleLike(post)}><Heart size={16} fill={likedIds.includes(post.id) ? "currentColor" : "none"}/>{post.likes_count} <span>{likedIds.includes(post.id) ? "Liked" : "Like"}</span></button>
           <button className="post-action" onClick={() => setOpenComments(openComments === post.id ? null : post.id)}><MessageCircle size={16}/>{post.comments_count} <span>Comments</span></button>
-          <button className="post-action" onClick={() => { setSelectedProfileId(post.author_id); }}><UserRound size={16}/><span>View profile</span></button>
+          <button className="post-action" onClick={() => { setSelectedProfileId(post.author_id); setViewingProfile(true); }}><UserRound size={16}/><span>View profile</span></button>
         </div>
         {openComments === post.id && <div style={{ marginTop: 14, borderTop: "1px solid rgba(120,140,170,.16)", paddingTop: 12 }}>
           {(commentsByPost[post.id] || []).map((comment) => <div key={comment.id} style={{ padding: "8px 0" }}><strong>{comment.author_id === userId ? myProfile?.display_name : profiles.find((person) => person.id === comment.author_id)?.display_name || "Grootplus member"}</strong><p style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}>{comment.body}</p><small style={mutedStyle}>{new Date(comment.created_at).toLocaleString()}</small></div>)}
@@ -288,7 +290,7 @@ export default function LiveCommunity({ mode }: { mode: Mode }) {
       </article>)}
     </>}
 
-    {mode === "people" && <>
+    {mode === "people" && !viewingProfile && <>
       <section style={panelStyle}><div style={{ display: "flex", gap: 10, alignItems: "center" }}><Users/><div><strong>Discover real members</strong><p style={mutedStyle}>These profiles come from Grootplus, not the fictional demo accounts.</p></div></div></section>
       {profiles.length === 0 && <div style={panelStyle}>No other public member profiles yet. Invite people to join Grootplus.</div>}
       {profiles.map((person) => <div key={person.id} style={{ ...panelStyle, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
@@ -299,7 +301,7 @@ export default function LiveCommunity({ mode }: { mode: Mode }) {
       </div>)}
     </>}
 
-    {mode === "profile" && profileToShow && <>
+    {showingProfile && profileToShow && <>
       <section style={panelStyle}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
           <div className="avatar blue" style={{ width: 64, height: 64, fontSize: 20 }}>{(profileToShow.display_name || "G").split(/\\s+/).map((part) => part[0]).slice(0,2).join("").toUpperCase()}</div>
@@ -311,7 +313,7 @@ export default function LiveCommunity({ mode }: { mode: Mode }) {
       <h3>Posts</h3>
       {visiblePosts.length === 0 && <div style={panelStyle}>No posts from this member yet.</div>}
       {visiblePosts.map((post) => <article key={post.id} style={panelStyle}><p style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{post.body}</p><div style={mutedStyle}>{new Date(post.created_at).toLocaleString()} · {post.likes_count} likes · {post.comments_count} comments</div></article>)}
-      {selectedProfileId && selectedProfileId !== userId && <button className="outline-button" onClick={() => setSelectedProfileId(userId)}>Back to my profile</button>}
+      {selectedProfileId && selectedProfileId !== userId && <button className="outline-button" onClick={() => { setSelectedProfileId(""); setViewingProfile(false); }}>Back to my profile</button>}
     </>}
   </div>;
 }
