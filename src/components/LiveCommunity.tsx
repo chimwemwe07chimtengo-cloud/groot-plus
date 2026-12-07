@@ -130,7 +130,9 @@ export default function LiveCommunity({ mode }: { mode: Mode }) {
     const likes = likesResult.data ?? [];
     const comments = (commentsResult.data ?? []) as SocialComment[];
     setLikedIds(likes.filter((row: { user_id: string }) => row.user_id === user.id).map((row: { post_id: string }) => row.post_id));
-    const authorMap = new Map<string, Profile>([[own.id, own], ...people.map((person) => [person.id, person])]);
+    const authorMap = new Map<string, Profile>();
+    authorMap.set(own.id, own);
+    for (const person of people) authorMap.set(person.id, person);
     const mapped = postRows.map((row: { id: string; author_id: string; body: string; created_at: string }) => ({
       ...row,
       author: authorMap.get(row.author_id) ?? { id: row.author_id, username: null, display_name: "Grootplus member", bio: "", avatar_url: null, is_private: false },
