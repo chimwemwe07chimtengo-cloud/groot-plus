@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { supabase } from "./lib/supabase";
 import MessagesPanel from "./components/MessagesPanel";
 import PostFeed from "./components/PostFeed";
@@ -7,7 +7,7 @@ import NotificationWatcher from "./components/NotificationWatcher";
 import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
-  Menu, MessageCircle, Moon, MoreHorizontal, Play, Search, Send, Settings, LogOut, Clapperboard,
+  Menu, MessageCircle, Moon, MoreHorizontal, Play, Search, Settings, LogOut, Clapperboard,
   ShieldCheck, Sparkles, Sun, Heart, Users, Wallet, X, UserRound, Image as ImageIcon, Radio
 } from "lucide-react";
 
@@ -84,7 +84,6 @@ function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [posts, setPosts] = useState(initialPosts);
   const [draft, setDraft] = useState("");
-  const [postMedia, setPostMedia] = useState<{ url: string; type: "image" | "video"; name: string } | null>(null);
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
@@ -133,17 +132,9 @@ function App() {
   const currencyDecimals = region === "United States" || region === "United Kingdom" ? 2 : 0;
   function formatPrice(value: number) { return region === "Malawi" ? "MK " + value.toLocaleString() : prices.symbol + value.toLocaleString(undefined, { minimumFractionDigits: currencyDecimals, maximumFractionDigits: 2 }); }
   function giftPriceLabel(item: GiftItem) { const amount = giftRegionalPrices[region][giftItems.findIndex(gift => gift.name === item.name)]; return formatPrice(amount); }
-  const filteredPosts = useMemo(() => posts.filter(post => [post.author, post.body, post.tag].join(" ").toLowerCase().includes(query.toLowerCase())), [posts, query]);
   const savedPosts = posts.filter(post => saved.includes(post.id));
 
   function choose(next: Section) { setSection(next); setMobileMenu(false); setNotice(""); }
-  function publish() {
-    if (!draft.trim() && !postMedia) return;
-    setPosts(current => [{ id: Date.now(), author: account.name, handle: account.handle, initials: account.initials, role: account.role + " · Demo account", verification: account.verification, body: draft.trim(), tag: "Community", likes: 0, comments: 0, color: account.color, mediaUrl: postMedia?.url, mediaType: postMedia?.type }, ...current]);
-    setDraft("");
-    setPostMedia(null);
-    setNotice("Post preview added in this browser only. Media is not uploaded or shared with other accounts yet.");
-  }
   function recordSearch(value = query) {
     const term = value.trim();
     if (!term) return;
@@ -151,13 +142,6 @@ function App() {
     setQuery(term);
     setSection("Home");
     setShowSearchHistory(false);
-  }
-  function addPostMedia(file?: File) {
-    if (!file) return;
-    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) { setNotice("Choose an image or video file."); return; }
-    if (file.size > 25 * 1024 * 1024) { setNotice("Choose a file smaller than 25 MB for this preview."); return; }
-    if (postMedia?.url) URL.revokeObjectURL(postMedia.url);
-    setPostMedia({ url: URL.createObjectURL(file), type: file.type.startsWith("video/") ? "video" : "image", name: file.name });
   }
   function toggleFollow(handle: string) {
     setFollowed(current => current.includes(handle) ? current.filter(item => item !== handle) : [...current, handle]);
