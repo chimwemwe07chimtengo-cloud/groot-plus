@@ -872,3 +872,15 @@ body{font-size:16px}
 .mobile-dock button.dock-active{color:#2864e8}
 .dark-mode .mobile-dock button{color:#a8b5c9}
 .dark-mode .mobile-dock button.dock-active{color:#78a3ff}
+
+/* High-contrast mobile navigation */
+.mobile-dock button,.mobile-dock button:last-child{color:#26364f!important;opacity:1;font-weight:750}
+.mobile-dock button svg{color:currentColor;opacity:1;stroke-width:2.25}
+.mobile-dock button.dock-active{color:#245fdb!important}
+.dark-mode .mobile-dock button,.dark-mode .mobile-dock button:last-child{color:#e0e8f5!important}
+.dark-mode .mobile-dock button.dock-active{color:#83aaff!important}
+.comment-compose{display:flex;gap:8px;margin-top:12px}
+.comment-compose input{flex:1;min-width:0;border:1px solid #dce4ef;border-radius:9px;padding:10px 12px;font:inherit;font-size:13px;color:#20324e}
+.comment-compose button{border:0;border-radius:9px;padding:0 14px;background:#2864e8;color:white;font-weight:750}
+.comment-compose button:disabled{opacity:.5}
+.dark-mode .comment-compose input{background:#1a2940;border-color:#3b4d69;color:#edf3ff}
