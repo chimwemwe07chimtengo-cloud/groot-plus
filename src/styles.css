@@ -980,3 +980,27 @@ body{font-size:16px}
 .dark-mode .comment-composer input{color:#e4ebf7}
 .dark-mode .comment-edit-box textarea{background:#1a2940;border-color:#3b4d69;color:#edf3ff}
 @media(max-width:680px){.comment-row{gap:7px}.reply-row{margin-left:23px}.comment-bubble p{font-size:12px}.comment-meta{gap:11px}.reply-link{margin-left:32px}}
+
+/* Live notifications */
+.notification-button{position:relative}
+.notification-badge{position:absolute;top:1px;right:0;min-width:16px;height:16px;padding:0 4px;border:2px solid #fff;border-radius:999px;background:#e04470;color:#fff;font-size:8px;font-weight:800;line-height:12px;text-align:center}
+.nav-item{position:relative}
+.nav-notification-badge{margin-left:auto;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#e04470;color:#fff;font-size:9px;font-weight:800;line-height:17px;text-align:center}
+.notification-panel{display:grid;gap:10px}
+.notification-toolbar button:disabled{opacity:.4;cursor:default}
+.notification-item{width:100%;text-align:left;cursor:pointer;font:inherit}
+.notification-item.unread{background:#f7faff;border-color:#dce8ff}
+.notification-item:hover{border-color:#cbd9ef}
+.notification-copy{display:grid;gap:3px;min-width:0}
+.notification-copy strong{display:inline;color:#26364f;font-size:11px}
+.notification-copy span{color:#596a83;font-size:10px}
+.notification-copy p{margin:2px 0 0}
+.notification-copy small{font-size:9px;color:#8795a9}
+.notification-error{padding:14px;border:1px solid #f0caca;border-radius:10px;background:#fff7f7;color:#a33b3b;font-size:12px;overflow-wrap:anywhere}
+.dock-icon-wrap{position:relative;display:inline-flex}
+.dock-notification-badge{position:absolute;top:-7px;right:-11px;min-width:15px;height:15px;padding:0 3px;border:2px solid #fff;border-radius:999px;background:#e04470;color:#fff;font-size:8px;font-style:normal;font-weight:800;line-height:11px;text-align:center}
+.dark-mode .notification-item.unread{background:#1b2b43;border-color:#3d5a83}
+.dark-mode .notification-copy strong{color:#edf3ff}
+.dark-mode .notification-copy span{color:#bdc9da}
+.dark-mode .notification-error{background:#321f28;border-color:#75404b;color:#ffb8c2}
+.dark-mode .notification-badge,.dark-mode .dock-notification-badge{border-color:#111d30}
