@@ -217,7 +217,7 @@ with check (
 -- The agreed edit window is 15 minutes for posts, comments, and messages.
 create or replace function public.edit_post(target_post_id uuid, new_body text)
 returns void language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if new_body is null or char_length(new_body) > 5000 then raise exception 'Post text must be 5000 characters or fewer'; end if;
@@ -226,11 +226,11 @@ begin
     and created_at >= now() - interval '15 minutes';
   if not found then raise exception 'Post not found or the 15-minute edit window has expired'; end if;
 end;
-$;
+$$;
 
 create or replace function public.edit_comment(target_comment_id uuid, new_body text)
 returns void language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if new_body is null or char_length(trim(new_body)) < 1 or char_length(new_body) > 2000 then
@@ -241,7 +241,7 @@ begin
     and created_at >= now() - interval '15 minutes';
   if not found then raise exception 'Comment not found or the 15-minute edit window has expired'; end if;
 end;
-$;
+$$;
 revoke all on function public.edit_post(uuid, text) from public;
 revoke all on function public.edit_comment(uuid, text) from public;
 grant execute on function public.edit_post(uuid, text) to authenticated;
