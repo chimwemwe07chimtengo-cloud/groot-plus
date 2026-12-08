@@ -181,9 +181,7 @@ create policy "Members update their own Grootplus media"
 on storage.objects for update to authenticated
 using (bucket_id = 'grootplus-posts' and owner = auth.uid()::text)
 with check (bucket_id = 'grootplus-posts' and owner = auth.uid()::text);
-drop policy if exists "Members delete their own Grootplus media"
-on storage.objects for delete to authenticated
-using (bucket_id = 'grootplus-posts' and owner = auth.uid()::text);
+-- Client-side media deletion is disabled; users can upload and update only their own media.
 
 
 -- Comment creation can only target a post the member can see. Replies are one level deep.
