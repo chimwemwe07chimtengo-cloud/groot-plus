@@ -17,7 +17,7 @@ export default function NotificationWatcher({ onUnreadChange }: { onUnreadChange
       await refresh();
       channel = supabase!.channel("notification-badge-" + userId)
         .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: "recipient_id=eq." + userId }, () => { void refresh(); })
-        .subscribe();
+        .subscribe(status => { if (status === "SUBSCRIBED") void refresh(); });
     }
     void supabase.auth.getUser().then(({ data }) => watch(data.user?.id ?? null));
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => { void watch(session?.user.id ?? null); });
