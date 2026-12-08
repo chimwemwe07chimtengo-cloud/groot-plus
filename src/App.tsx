@@ -6,7 +6,7 @@ import InterestsPanel from "./components/InterestsPanel";
 import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
-  Menu, MessageCircle, Moon, MoreHorizontal, Play, Search, Send, Settings, LogOut, Clapperboard,
+  Menu, MessageCircle, Moon, MoreHorizontal, Pencil, Play, Reply, Search, Send, Settings, LogOut, Clapperboard,
   ShieldCheck, Sparkles, Sun, Heart, Users, Wallet, X, UserRound, Image as ImageIcon, Radio
 } from "lucide-react";
 
