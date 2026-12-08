@@ -245,7 +245,7 @@ function App() {
 
       <div className="layout">
         <aside className={"sidebar" + (mobileMenu ? " sidebar-open" : "")}><div className="sidebar-overlay-head"><strong>Grootplus menu</strong><button className="sidebar-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={22}/></button></div>
-          <button className="sidebar-profile" onClick={() => choose("Profile")}><Avatar initials={account.initials} color={account.color}/><span className="sidebar-profile-copy"><strong>{account.name} <AccountTick level={account.verification}/></strong><small>{account.handle} · Demo account</small><small>{account.role}</small></span><ChevronRight size={16}/></button>
+          <button className="sidebar-profile" onClick={() => choose("Profile")}><Avatar initials={account.initials} color={account.color}/><span className="sidebar-profile-copy"><strong>{account.name} <AccountTick level={account.verification}/></strong><small>{account.handle}{signedInAccount ? " · Member" : " · Preview account"}</small><small>{account.role}</small></span><ChevronRight size={16}/></button>
           {navGroups.map(group => <div className="nav-group" key={group.title}><div className="sidebar-label">{group.title}</div><nav className="main-nav">{group.items.map(({ label, icon: Icon }) => <button key={label} className={section === label ? "nav-item active" : "nav-item"} onClick={() => choose(label)}><Icon size={18}/><span>{label}</span></button>)}</nav></div>)}
           <div className="sidebar-divider"/>
           <button className="theme-toggle" onClick={() => setDarkMode(!darkMode)}><span className="theme-toggle-icon">{darkMode ? <Sun size={16}/> : <Moon size={16}/>}</span><span>{darkMode ? "Light mode" : "Dark mode"}</span><span className={"theme-switch" + (darkMode ? " on" : "")}><i/></span></button>
@@ -258,10 +258,10 @@ function App() {
 
           {section === "Home" && <>
             <section className="stories-section" aria-label="Stories"><div className="stories-heading"><strong>Stories</strong><span>Share a moment · 24 hours</span></div><div className="stories-row"><button className="story-item add-story" onClick={() => setShowStoryComposer(true)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/><i>+</i></span><span>Your story</span></button>{suggestedPeople.map(person => <button className="story-item" key={person.id} onClick={() => setActiveStory(person)}><span className="story-ring story-blue"><Avatar initials={person.initials} color={person.color}/></span><span>{person.name.replace("Groot ","")}</span></button>)}{ownStory && <button className="story-item" onClick={() => setNotice(ownStory)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/></span><span>Your update</span></button>}</div></section>
-            <div className="welcome-banner"><div className="banner-copy"><span className="banner-kicker"><Sparkles size={14}/> A PLACE FOR WHAT'S NEXT</span><h2>Big things begin<br/>with <span>connections.</span></h2><p>Share what you’re creating, find your community and open the door to new possibilities.</p><button onClick={() => document.getElementById("composer")?.focus()}>Share an update <ArrowUpRight size={16}/></button></div><div className="orbit-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><span className="brand-mark"><b>G</b><i>✦</i></span></div></div></div>
+</div>
             
             <section className="composer-card"><div className="composer-top"><Avatar initials={account.initials} color={account.color}/><textarea id="composer" value={draft} onChange={event => setDraft(event.target.value)} placeholder="What would you like to share with your community?" rows={2}/></div>{postMedia && <div className="post-media-preview">{postMedia.type === "image" ? <img src={postMedia.url} alt="Selected post media preview"/> : <video src={postMedia.url} controls/>}<button onClick={() => { URL.revokeObjectURL(postMedia.url); setPostMedia(null); }} aria-label="Remove attachment"><X size={15}/></button><small>{postMedia.name} · Preview only</small></div>}<div className="composer-bottom"><div className="composer-tools"><label className="composer-attach"><ImageIcon size={17}/><span>Photo / video</span><input type="file" accept="image/*,video/*" onChange={event => addPostMedia(event.target.files?.[0])}/></label><span><Globe2 size={14}/> Only visible in this preview</span></div><button className="primary-button" onClick={publish} disabled={!draft.trim() && !postMedia}><Send size={15}/> Publish</button></div></section>
-            <div className="feed-toolbar"><div className="feed-tabs"><button className="selected">For you</button><button onClick={() => setNotice("Following feed is demonstrated with sample accounts.")}>Following</button></div></div>
+
             <div className="home-stream">
               {filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
               <div className="stream-label">REELS <span>Short-form reels</span></div><div className="video-row">{videos.slice(0,2).map(video => <article className="video-card" key={video.title}><div className={"video-art " + video.tone}><Play size={22} fill="currentColor"/><span>{video.duration}</span></div><strong>{video.title}</strong><small>{video.creator} · {video.category}</small><em>Demo video preview</em></article>)}</div>
@@ -322,15 +322,15 @@ function App() {
                   <h2>{settingsTab} settings</h2>
                   <p>
                     {settingsTab === "Account"
-                      ? "You are using a fictional local demo account. Authentication is not connected."
+                      ? "{signedInAccount ? "Your Grootplus account is connected. Your profile details are loaded from your signed-in account." : "You are exploring with a fictional preview account. Sign in to use your own Grootplus identity."}"
                       : settingsTab === "Privacy"
                         ? "Privacy, blocking and reporting controls must be completed before real member accounts launch."
                         : "Choose your appearance for this browser."}
                   </p>
                   {settingsTab === "Account" && (
                     <>
-                      <div className="revenue-rule"><span>Demo identity</span><b>{account.handle}</b></div>
-                      <div className="revenue-rule"><span>Account region</span><b>{account.region}</b></div>
+                      <div className="revenue-rule"><span>Account identity</span><b>{account.handle}</b></div>
+                      <div className="revenue-rule"><span>Account name</span><b>{account.name}</b></div>
                     </>
                   )}
                   {settingsTab === "Privacy" && (
