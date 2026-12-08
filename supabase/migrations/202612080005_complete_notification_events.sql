@@ -211,3 +211,37 @@ begin
   end if;
 end;
 $$;
+
+
+-- Trusted server-side entry point for platform announcements.
+create or replace function public.create_system_notification(
+  target_user_id uuid,
+  notification_message text,
+  extra_metadata jsonb default '{}'::jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  created_notification_id uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Only trusted server-side services can create system notifications';
+  end if;
+
+  insert into public.notifications (recipient_id, type, metadata)
+  values (
+    target_user_id,
+    'system',
+    coalesce(extra_metadata, '{}'::jsonb) || jsonb_build_object('message', notification_message)
+  )
+  returning id into created_notification_id;
+
+  return created_notification_id;
+end;
+$$;
+
+revoke all on function public.create_system_notification(uuid, text, jsonb) from public;
+grant execute on function public.create_system_notification(uuid, text, jsonb) to service_role;
