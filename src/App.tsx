@@ -693,8 +693,6 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     if (!focusCommentId || openComments !== post.id || !comments.length) return;
     const target = comments.find(comment => comment.id === focusCommentId);
     if (!target) return;
-    const parent = target.parent_comment_id ? comments.find(comment => comment.id === target.parent_comment_id) : target;
-    if (parent) setReplyingTo(parent);
     document.getElementById("notification-comment-" + focusCommentId)?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [focusCommentId, openComments, post.id, comments]);
 
