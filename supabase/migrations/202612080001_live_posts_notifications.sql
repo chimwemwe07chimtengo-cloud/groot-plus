@@ -185,6 +185,70 @@ drop policy if exists "Members delete their own Grootplus media"
 on storage.objects for delete to authenticated
 using (bucket_id = 'grootplus-posts' and owner = auth.uid()::text);
 
+
+-- Comment creation can only target a post the member can see. Replies are one level deep.
+drop policy if exists "Users create own comments" on public.comments;
+create policy "Members comment on accessible posts"
+on public.comments for insert to authenticated
+with check (
+  author_id = auth.uid()
+  and exists (select 1 from public.posts p where p.id = comments.post_id)
+  and (
+    parent_comment_id is null
+    or exists (
+      select 1 from public.comments parent
+      where parent.id = comments.parent_comment_id
+        and parent.post_id = comments.post_id
+        and parent.parent_comment_id is null
+    )
+  )
+);
+
+drop policy if exists "Members like comments as themselves" on public.comment_likes;
+create policy "Members like accessible comments"
+on public.comment_likes for insert to authenticated
+with check (
+  user_id = auth.uid()
+  and exists (
+    select 1 from public.comments c
+    join public.posts p on p.id = c.post_id
+    where c.id = comment_likes.comment_id
+  )
+);
+
+-- The agreed edit window is 15 minutes for posts, comments, and messages.
+create or replace function public.edit_post(target_post_id uuid, new_body text)
+returns void language plpgsql security definer set search_path = public
+as $
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if new_body is null or char_length(new_body) > 5000 then raise exception 'Post text must be 5000 characters or fewer'; end if;
+  update public.posts set body = trim(new_body), updated_at = now()
+  where id = target_post_id and author_id = auth.uid()
+    and created_at >= now() - interval '15 minutes';
+  if not found then raise exception 'Post not found or the 15-minute edit window has expired'; end if;
+end;
+$;
+
+create or replace function public.edit_comment(target_comment_id uuid, new_body text)
+returns void language plpgsql security definer set search_path = public
+as $
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if new_body is null or char_length(trim(new_body)) < 1 or char_length(new_body) > 2000 then
+    raise exception 'Comment must contain 1 to 2000 characters';
+  end if;
+  update public.comments set body = trim(new_body), updated_at = now()
+  where id = target_comment_id and author_id = auth.uid()
+    and created_at >= now() - interval '15 minutes';
+  if not found then raise exception 'Comment not found or the 15-minute edit window has expired'; end if;
+end;
+$;
+revoke all on function public.edit_post(uuid, text) from public;
+revoke all on function public.edit_comment(uuid, text) from public;
+grant execute on function public.edit_post(uuid, text) to authenticated;
+grant execute on function public.edit_comment(uuid, text) to authenticated;
+
 -- Realtime feed, likes, comments, and notifications.
 do $$
 declare table_name text;
