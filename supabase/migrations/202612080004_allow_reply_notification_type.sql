@@ -1,10 +1,15 @@
--- Allow both post-comment and comment-reply notifications.
--- The notifications table existed before the reply feature, so its original
--- type constraint must be updated explicitly.
+-- Allow existing notification types plus comment-reply notifications.
+-- Preserve legacy likes and message notifications while adding replies.
 
 alter table public.notifications
   drop constraint if exists notifications_type_check;
 
 alter table public.notifications
   add constraint notifications_type_check
-  check (type in ('comment', 'reply'));
+  check (type in (
+    'comment',
+    'comment_like',
+    'message',
+    'post_like',
+    'reply'
+  ));
