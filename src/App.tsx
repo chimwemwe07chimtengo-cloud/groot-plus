@@ -12,7 +12,7 @@ import {
 
 type Section = "Home" | "Reels" | "People" | "Messages" | "Jobs" | "Communities" | "Events" | "Opportunities" | "Saved" | "Notifications" | "Profile" | "Monetisation" | "Settings" | "Help";
 type DemoAccount = { id: string; name: string; handle: string; initials: string; role: string; color: string; bio: string; region: string; verification: "none" | "premium" | "business" };
-type Post = { id: number; author: string; handle: string; initials: string; role: string; body: string; tag: string; likes: number; comments: number; color: string; mediaUrl?: string; mediaType?: "image" | "video"; featured?: boolean; verification?: "none" | "premium" | "business" };
+type Post = { id: number; dbId?: string; author: string; handle: string; initials: string; role: string; body: string; tag: string; likes: number; comments: number; color: string; mediaUrl?: string; mediaType?: "image" | "video"; featured?: boolean; verification?: "none" | "premium" | "business" };
 type GiftItem = { name: string; emoji: string; price: number };
 
 const demoAccounts: DemoAccount[] = [
@@ -146,6 +146,35 @@ function App() {
       setSignedInAccount(member);
       setActiveAccountId(user.id);
       setSelectedProfileId(user.id);
+
+      const { data: rows, error: postsError } = await supabase.from("posts")
+        .select("id,author_id,body,media_url,media_type,created_at")
+        .eq("visibility", "public")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (postsError) {
+        setNotice("Your account is connected, but posts could not be loaded. Please refresh.");
+        return;
+      }
+      const authorIds = [...new Set((rows || []).map((row: any) => row.author_id))];
+      const { data: authors } = authorIds.length
+        ? await supabase.from("profiles").select("id,username,display_name").in("id", authorIds)
+        : { data: [] as any[] };
+      const authorMap = new Map((authors || []).map((profile: any) => [profile.id, profile]));
+      const loadedPosts: Post[] = (rows || []).map((row: any, index: number) => {
+        const author: any = authorMap.get(row.author_id) || {};
+        const name = author.display_name || author.username || "Grootplus member";
+        const initials = name.trim().split(" ").filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase() || "G";
+        return {
+          id: Date.parse(row.created_at || "") + index, dbId: row.id,
+          author: name, handle: "@" + (author.username || "member"), initials,
+          role: "Grootplus member", body: row.body || "", tag: "Community",
+          likes: 0, comments: 0, color: "blue",
+          mediaUrl: row.media_url || undefined,
+          mediaType: row.media_type || undefined
+        };
+      });
+      if (active) setPosts(loadedPosts);
     }
     void loadSignedInProfile();
     return () => { active = false; };
@@ -163,12 +192,38 @@ function App() {
   const savedPosts = posts.filter(post => saved.includes(post.id));
 
   function choose(next: Section) { setSection(next); setMobileMenu(false); setNotice(""); }
-  function publish() {
+  async function publish() {
     if (!draft.trim() && !postMedia) return;
-    setPosts(current => [{ id: Date.now(), author: account.name, handle: account.handle, initials: account.initials, role: account.role, verification: account.verification, body: draft.trim(), tag: "Community", likes: 0, comments: 0, color: account.color, mediaUrl: postMedia?.url, mediaType: postMedia?.type }, ...current]);
+    if (!supabase || !signedInAccount) {
+      setNotice("Sign in to publish a post to your Grootplus account.");
+      return;
+    }
+    if (postMedia) {
+      setNotice("Text publishing is connected. Image and video storage is the next part to connect; remove the attachment to publish this post.");
+      return;
+    }
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      setNotice("Your session has expired. Sign in again to publish.");
+      return;
+    }
+    const { data: savedPost, error } = await supabase.from("posts").insert({
+      author_id: authData.user.id,
+      body: draft.trim(),
+      visibility: "public"
+    }).select("id,created_at").single();
+    if (error || !savedPost) {
+      setNotice(error?.message || "Your post could not be published. Please try again.");
+      return;
+    }
+    setPosts(current => [{
+      id: Date.parse(savedPost.created_at || "") || Date.now(), dbId: savedPost.id,
+      author: account.name, handle: account.handle, initials: account.initials,
+      role: account.role, verification: account.verification, body: draft.trim(),
+      tag: "Community", likes: 0, comments: 0, color: account.color
+    }, ...current]);
     setDraft("");
-    setPostMedia(null);
-    setNotice("Post added to this session. Publishing and media storage are being connected to your Grootplus account.");
+    setNotice("Your post has been published to Grootplus.");
   }
   function recordSearch(value = query) {
     const term = value.trim();
