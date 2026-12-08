@@ -16,6 +16,7 @@ export default function PeoplePanel() {
   const [term, setTerm] = useState("");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
@@ -35,6 +36,10 @@ export default function PeoplePanel() {
           .from("follows").select("following_id").eq("follower_id", auth.user.id);
         if (followError) throw followError;
         if (active) setFollowing((data ?? []).map((row) => row.following_id));
+        const { data: requests, error: requestError } = await supabase
+          .from("follow_requests").select("target_id").eq("requester_id", auth.user.id).eq("status", "pending");
+        if (requestError) throw requestError;
+        if (active) setPendingRequests((requests ?? []).map((row) => row.target_id));
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Could not load members.");
       } finally {
@@ -100,7 +105,7 @@ export default function PeoplePanel() {
     }
   }
 
-  return <section className="settings-card" style={{ padding: 18 }}>
+  async function cancelRequest(profile: Profile) {\n    if (!supabase || !userId || busyId) return;\n    setBusyId(profile.id); setError(""); setNotice("");\n    try {\n      const { error: cancelError } = await supabase.from("follow_requests")\n        .update({ status: "cancelled", updated_at: new Date().toISOString() })\n        .eq("requester_id", userId).eq("target_id", profile.id).eq("status", "pending");\n      if (cancelError) throw cancelError;\n      setPendingRequests((current) => current.filter((id) => id !== profile.id));\n      setNotice("Follow request cancelled.");\n    } catch (err) { setError(err instanceof Error ? err.message : "Could not cancel the request."); }\n    finally { setBusyId(""); }\n  }\n\n  return <section className="settings-card" style={{ padding: 18 }}>
     <div className="card-title-row">
       <div><h2>Discover people</h2><p>Find real Grootplus members by name or username.</p></div>
       <Users size={22}/>
@@ -115,7 +120,7 @@ export default function PeoplePanel() {
     {!loading && term.trim() && profiles.length === 0 && !error && <p>No matching public profiles found.</p>}
     <div className="people-list">
       {profiles.map((profile) => {
-        const isFollowing = following.includes(profile.id);
+        const isFollowing = following.includes(profile.id);\n        const isRequested = pendingRequests.includes(profile.id);
         const initials = (profile.display_name || profile.username || "G").trim().slice(0, 1).toUpperCase();
         return <div className="person-row" key={profile.id}>
           {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="avatar" style={{ objectFit: "cover" }}/> : <div className="avatar blue">{initials}</div>}
