@@ -421,7 +421,31 @@ function App() {
   );
 }
 
-function relativeCommentTime(value:string){const seconds=Math.max(0,Math.floor((Date.now()-new Date(value).getTime())/1000));if(seconds<60)return seconds+"s";const minutes=Math.floor(seconds/60);if(minutes<60)return minutes+"m";const hours=Math.floor(minutes/60);if(hours<24)return hours+"h";const days=Math.floor(hours/24);return days<7?days+"d":new Date(value).toLocaleDateString();}
+function relativeCommentTime(value: string) {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
+  if (seconds < 60) return seconds + "s";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes + "m";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + "h";
+  const days = Math.floor(hours / 24);
+  return days < 7 ? days + "d" : new Date(value).toLocaleDateString();
+}
+
+const canEditComment = (createdAt: string) =>
+  Date.now() - new Date(createdAt).getTime() <= 15 * 60 * 1000;
+
+type LiveComment = {
+  id: string;
+  post_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  updated_at?: string;
+  parent_comment_id: string | null;
+  author: { id: string; username: string | null; display_name: string; avatar_url: string | null } | null;
+  comment_likes: { user_id: string }[];
+};
 
 function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
   post: Post; liked: number[]; setLiked: (value: number[] | ((current: number[]) => number[])) => void;
@@ -430,23 +454,204 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
   setGiftTarget: (value: { postId: number; recipient: string } | null) => void; setNotice: (value: string) => void;
   isOwn: boolean; boostPost: (id: number) => void; boostedPosts: number[];
 }) {
-  const [likeCount,setLikeCount]=useState(post.likes);
-  const [comments,setComments]=useState<Array<{id:string;body:string;author:string;createdAt:string;authorId:string}>>([]);
-  const [draft,setDraft]=useState("");
-  const [busy,setBusy]=useState(false);
-  const [editingComment,setEditingComment]=useState<string|null>(null);
-  const [editCommentDraft,setEditCommentDraft]=useState("");
-  const [currentUserId,setCurrentUserId]=useState("");
-  const [expandedCommentTime,setExpandedCommentTime]=useState<string|null>(null);
-  const [replyingTo,setReplyingTo]=useState<string|null>(null);
-  const [replyDraft,setReplyDraft]=useState("");
-  const [commentLikeIds,setCommentLikeIds]=useState<string[]>([]);
-  const isLiked=liked.includes(post.id), isSaved=saved.includes(post.id);
-  useEffect(()=>{let live=true;async function load(){if(!supabase||!post.dbId)return;const {data:auth}=await supabase.auth.getUser();setCurrentUserId(auth.user?.id||"");const [l,m,cs]=await Promise.all([supabase.from("post_likes").select("user_id").eq("post_id",post.dbId),auth.user?supabase.from("post_likes").select("post_id").eq("post_id",post.dbId).eq("user_id",auth.user.id).maybeSingle():Promise.resolve({data:null}),supabase.from("comments").select("id,body,author_id,created_at").eq("post_id",post.dbId).order("created_at",{ascending:true})]);if(!live)return;setLikeCount(l.data?.length||0);if(m.data)setLiked(cur=>cur.includes(post.id)?cur:[...cur,post.id]);const ids=[...new Set((cs.data||[]).map((x:any)=>x.author_id))];const {data:ps}=ids.length?await supabase.from("profiles").select("id,display_name,username").in("id",ids):{data:[] as any[]};const map=new Map((ps||[]).map((p:any)=>[p.id,p]));if(live)setComments((cs.data||[]).map((x:any)=>{const p:any=map.get(x.author_id)||{};return{id:x.id,body:x.body,author:p.display_name||p.username||"Grootplus member",createdAt:x.created_at,authorId:x.author_id}}));}void load();return()=>{live=false}},[post.dbId]);
-  async function like(){if(!supabase||!post.dbId){setNotice("Sign in to like a published community post.");return}const {data}=await supabase.auth.getUser();if(!data.user){setNotice("Sign in to like this post.");return}if(isLiked){const {error}=await supabase.from("post_likes").delete().eq("post_id",post.dbId).eq("user_id",data.user.id);if(error){setNotice("Could not remove your like.");return}setLiked(cur=>cur.filter(x=>x!==post.id));setLikeCount(n=>Math.max(0,n-1))}else{const {error}=await supabase.from("post_likes").insert({post_id:post.dbId,user_id:data.user.id});if(error&&error.code!=="23505"){setNotice("Could not save your like.");return}setLiked(cur=>cur.includes(post.id)?cur:[...cur,post.id]);setLikeCount(n=>n+1)}}
-  async function comment(){if(!draft.trim()||!supabase||!post.dbId)return;setBusy(true);const {data:auth}=await supabase.auth.getUser();if(!auth.user){setNotice("Sign in to comment.");setBusy(false);return}const {data,error}=await supabase.from("comments").insert({post_id:post.dbId,author_id:auth.user.id,body:draft.trim()}).select("id,body,created_at").single();if(error||!data){setNotice("Your comment could not be published.");setBusy(false);return}const {data:p}=await supabase.from("profiles").select("display_name,username").eq("id",auth.user.id).maybeSingle();setComments(cur=>[...cur,{id:data.id,body:data.body,author:p?.display_name||p?.username||"Grootplus member",createdAt:data.created_at,authorId:auth.user.id}]);setDraft("");setBusy(false)}
-  async function saveCommentEdit(commentId:string){if(!supabase||!editCommentDraft.trim())return;setBusy(true);const {error}=await supabase.from("comments").update({body:editCommentDraft.trim()}).eq("id",commentId).eq("author_id",currentUserId);if(error){setNotice("Your comment could not be updated.");}else{setComments(cur=>cur.map(item=>item.id===commentId?{...item,body:editCommentDraft.trim()}:item));setEditingComment(null);setEditCommentDraft("");}setBusy(false)}
-  return <article className={"post-card"+(boostedPosts.includes(post.id)?" post-boosted":"")}><div className="post-header"><Avatar initials={post.initials} color={post.color}/><div className="post-author"><strong>{post.author} <AccountTick level={post.verification||"none"}/> {post.dbId?null:<span className="demo-label">DEMO</span>}</strong></div><span className="post-time">{post.dbId?"Grootplus":"Sample post"}</span><button className="more-button" aria-label="Post options" onClick={()=>setNotice(post.dbId?"Post options will be connected next.":"This is a fictional demo post.")}><MoreHorizontal size={19}/></button></div>{post.body&&<p className="post-body">{post.body}</p>}{post.mediaUrl&&<div className="post-media-content">{post.mediaType==="image"?<img src={post.mediaUrl} alt="Post attachment"/>:<video src={post.mediaUrl} controls playsInline/>}</div>}<div className="post-tag"># {post.tag.toLowerCase()}</div><div className="post-actions"><button className={isLiked?"post-action is-liked":"post-action"} onClick={like}><Heart size={16} fill={isLiked?"currentColor":"none"}/>{post.dbId?likeCount:post.likes+(isLiked?1:0)} <span>Like</span></button><button className="post-action" onClick={()=>setOpenComments(openComments===post.id?null:post.id)}><MessageCircle size={16}/>{post.dbId?comments.length:post.comments} <span>Comments</span></button><button className={isSaved?"post-action is-saved":"post-action save-action"} onClick={()=>setSaved(cur=>isSaved?cur.filter(x=>x!==post.id):[...cur,post.id])}><Bookmark size={16}/><span>{isSaved?"Saved":"Save"}</span></button>{isOwn&&<button className="post-action" onClick={()=>boostPost(post.id)}><ArrowUpRight size={15}/><span>{boostedPosts.includes(post.id)?"Boost preview":"Boost"}</span></button>}</div>{openComments===post.id&&<div className="comment-preview"><strong>Comments</strong>{post.dbId?<>{comments.map(x=><div className="comment-line" key={x.id}><div className="comment-content"><button type="button" className="comment-bubble" onClick={()=>{if(x.authorId===currentUserId){setEditingComment(editingComment===x.id?null:x.id);setEditCommentDraft(x.body)}}}><b>{x.author}</b><span>{x.body}</span></button><button type="button" className="comment-time-toggle" onClick={()=>setExpandedCommentTime(expandedCommentTime===x.id?null:x.id)} aria-label="Show comment time">{relativeCommentTime(x.createdAt)}</button>{expandedCommentTime===x.id&&<time className="comment-time-full" dateTime={x.createdAt}>{new Date(x.createdAt).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</time>}<div className="comment-meta-actions"><button type="button" className="comment-reply-button" onClick={()=>{setReplyingTo(replyingTo===x.id?null:x.id);setReplyDraft("");}}>Reply</button><button type="button" className={"comment-heart-button"+(commentLikeIds.includes(x.id)?" liked":"")} aria-label="Like comment" onClick={()=>setCommentLikeIds(cur=>cur.includes(x.id)?cur.filter(id=>id!==x.id):[...cur,x.id])}><Heart size={15} fill={commentLikeIds.includes(x.id)?"currentColor":"none"}/></button></div>{replyingTo===x.id&&<div className="comment-reply-compose"><input value={replyDraft} onChange={e=>setReplyDraft(e.target.value)} placeholder={"Reply to "+x.author+"…"} maxLength={2000}/><button disabled={!replyDraft.trim()||busy} onClick={()=>{setDraft("@"+x.author+" "+replyDraft.trim());setReplyingTo(null);setReplyDraft("");}}>Reply</button></div>}{editingComment===x.id&&x.authorId===currentUserId&&<div className="comment-edit"><textarea value={editCommentDraft} onChange={e=>setEditCommentDraft(e.target.value)} maxLength={2000} aria-label="Edit your comment"/><button disabled={busy||!editCommentDraft.trim()} onClick={()=>void saveCommentEdit(x.id)}>Save</button><button className="comment-cancel" onClick={()=>setEditingComment(null)}>Cancel</button></div>}</div></div>)}<div className="comment-compose"><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a comment…" maxLength={2000}/><button disabled={busy||!draft.trim()} onClick={comment}>{busy?"Posting…":"Post"}</button></div></>:<p>Sample discussion is unavailable for preview posts.</p>}<button className="comment-gift-link" onClick={()=>setGiftTarget({postId:post.id,recipient:post.author})}><Gift size={14}/> Gifts are not available in this preview</button></div>}</article>;
+  const [likeCount, setLikeCount] = useState(post.likes);
+  const [comments, setComments] = useState<LiveComment[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [commentError, setCommentError] = useState("");
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [replyingTo, setReplyingTo] = useState<LiveComment | null>(null);
+  const [editing, setEditing] = useState<LiveComment | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [fullTimes, setFullTimes] = useState<Record<string, boolean>>({});
+  const isLiked = liked.includes(post.id), isSaved = saved.includes(post.id);
+
+  async function loadComments() {
+    if (!supabase || !post.dbId) return;
+    const { data, error } = await supabase
+      .from("comments")
+      .select("id,post_id,author_id,body,created_at,updated_at,parent_comment_id,author:profiles!comments_author_id_fkey(id,username,display_name,avatar_url),comment_likes(user_id)")
+      .eq("post_id", post.dbId)
+      .order("created_at", { ascending: true });
+    if (error) {
+      setCommentError(error.message);
+      return;
+    }
+    setComments((data ?? []) as unknown as LiveComment[]);
+    setCommentError("");
+  }
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!supabase || !post.dbId) return;
+      const { data: auth } = await supabase.auth.getUser();
+      if (active) setCurrentUserId(auth.user?.id || "");
+      const [likes, userLike] = await Promise.all([
+        supabase.from("post_likes").select("user_id").eq("post_id", post.dbId),
+        auth.user
+          ? supabase.from("post_likes").select("post_id").eq("post_id", post.dbId).eq("user_id", auth.user.id).maybeSingle()
+          : Promise.resolve({ data: null, error: null })
+      ]);
+      if (!active) return;
+      setLikeCount(likes.data?.length || 0);
+      if (userLike.data) setLiked(current => current.includes(post.id) ? current : [...current, post.id]);
+      await loadComments();
+    }
+    void load();
+    return () => { active = false; };
+  }, [post.dbId]);
+
+  async function like() {
+    if (!supabase || !post.dbId) {
+      setNotice("Sign in to like a published community post.");
+      return;
+    }
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) {
+      setNotice("Sign in to like this post.");
+      return;
+    }
+    if (isLiked) {
+      const { error } = await supabase.from("post_likes").delete().eq("post_id", post.dbId).eq("user_id", data.user.id);
+      if (error) { setNotice("Could not remove your like."); return; }
+      setLiked(current => current.filter(id => id !== post.id));
+      setLikeCount(count => Math.max(0, count - 1));
+    } else {
+      const { error } = await supabase.from("post_likes").insert({ post_id: post.dbId, user_id: data.user.id });
+      if (error && error.code !== "23505") { setNotice("Could not save your like."); return; }
+      setLiked(current => current.includes(post.id) ? current : [...current, post.id]);
+      setLikeCount(count => count + 1);
+    }
+  }
+
+  async function submitComment(event: React.FormEvent) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!supabase || !post.dbId || !currentUserId || !body || busy) return;
+    setBusy(true);
+    setCommentError("");
+    const { error } = await supabase.from("comments").insert({
+      post_id: post.dbId,
+      author_id: currentUserId,
+      body,
+      parent_comment_id: replyingTo?.post_id === post.dbId ? replyingTo.id : null
+    });
+    if (error) {
+      setCommentError(error.message);
+    } else {
+      setDraft("");
+      setReplyingTo(null);
+      await loadComments();
+    }
+    setBusy(false);
+  }
+
+  async function toggleCommentLike(comment: LiveComment) {
+    if (!supabase || !currentUserId) {
+      setNotice("Sign in to like a comment.");
+      return;
+    }
+    const alreadyLiked = comment.comment_likes?.some(item => item.user_id === currentUserId);
+    const result = alreadyLiked
+      ? await supabase.from("comment_likes").delete().eq("comment_id", comment.id).eq("user_id", currentUserId)
+      : await supabase.from("comment_likes").insert({ comment_id: comment.id, user_id: currentUserId });
+    if (result.error) {
+      setCommentError(result.error.message);
+    } else {
+      await loadComments();
+    }
+  }
+
+  async function saveCommentEdit() {
+    if (!supabase || !editing || !editDraft.trim() || busy) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("edit_comment", {
+      target_comment_id: editing.id,
+      new_body: editDraft.trim()
+    });
+    if (error) {
+      setCommentError(error.message);
+    } else {
+      setEditing(null);
+      setEditDraft("");
+      await loadComments();
+    }
+    setBusy(false);
+  }
+
+  const roots = comments.filter(comment => !comment.parent_comment_id);
+  const repliesFor = (commentId: string) => comments.filter(comment => comment.parent_comment_id === commentId);
+  const commentAuthor = (comment: LiveComment) =>
+    comment.author?.display_name || comment.author?.username || "Grootplus member";
+  const commentInitial = (comment: LiveComment) => commentAuthor(comment).trim().slice(0, 1).toUpperCase() || "G";
+
+  return <article className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")}>
+    <div className="post-header">
+      <Avatar initials={post.initials} color={post.color}/>
+      <div className="post-author"><strong>{post.author} <AccountTick level={post.verification || "none"}/> {post.dbId ? null : <span className="demo-label">DEMO</span>}</strong></div>
+      <span className="post-time">{post.dbId ? "Grootplus" : "Sample post"}</span>
+      <button className="more-button" aria-label="Post options" onClick={() => setNotice(post.dbId ? "Post options will be connected next." : "This is a fictional demo post.")}><MoreHorizontal size={19}/></button>
+    </div>
+    {post.body && <p className="post-body">{post.body}</p>}
+    {post.mediaUrl && <div className="post-media-content">{post.mediaType === "image" ? <img src={post.mediaUrl} alt="Post attachment"/> : <video src={post.mediaUrl} controls playsInline/>}</div>}
+    <div className="post-tag"># {post.tag.toLowerCase()}</div>
+    <div className="post-actions">
+      <button className={isLiked ? "post-action is-liked" : "post-action"} onClick={() => void like()}><Heart size={16} fill={isLiked ? "currentColor" : "none"}/>{post.dbId ? likeCount : post.likes + (isLiked ? 1 : 0)} <span>Like</span></button>
+      <button className="post-action" onClick={() => setOpenComments(openComments === post.id ? null : post.id)}><MessageCircle size={16}/>{post.dbId ? comments.length : post.comments} <span>Comments</span></button>
+      <button className={isSaved ? "post-action is-saved save-action" : "post-action save-action"} onClick={() => setSaved(current => isSaved ? current.filter(id => id !== post.id) : [...current, post.id])}><Bookmark size={16}/><span>{isSaved ? "Saved" : "Save"}</span></button>
+      {isOwn && <button className="post-action" onClick={() => boostPost(post.id)}><ArrowUpRight size={15}/><span>{boostedPosts.includes(post.id) ? "Boost preview" : "Boost"}</span></button>}
+    </div>
+    {openComments === post.id && <div className="comment-section">
+      {post.dbId ? <>
+        {roots.map(comment => {
+          const likedComment = comment.comment_likes?.some(item => item.user_id === currentUserId);
+          const replies = repliesFor(comment.id);
+          return <div className="comment-thread" key={comment.id}>
+            <div className="comment-row">
+              <div className="avatar blue comment-avatar">{commentInitial(comment)}</div>
+              <div className="comment-main">
+                <div className="comment-bubble">
+                  <strong>{commentAuthor(comment)}</strong>
+                  {editing?.id === comment.id
+                    ? <div className="comment-edit-box"><textarea value={editDraft} onChange={event => setEditDraft(event.target.value)} maxLength={2000}/><button disabled={busy || !editDraft.trim()} onClick={() => void saveCommentEdit()}><Check size={14}/> Save</button><button onClick={() => setEditing(null)}>Cancel</button></div>
+                    : <p>{comment.body}</p>}
+                </div>
+                <div className="comment-meta">
+                  <button className="comment-time" onClick={() => setFullTimes(current => ({ ...current, [comment.id]: !current[comment.id] }))}>{fullTimes[comment.id] ? new Date(comment.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : relativeCommentTime(comment.created_at)}</button>
+                  <button onClick={() => { setReplyingTo(comment); setDraft(""); }}>Reply</button>
+                  {comment.author_id === currentUserId && canEditComment(comment.created_at) && <button onClick={() => { setEditing(comment); setEditDraft(comment.body); }}><Pencil size={12}/> Edit</button>}
+                </div>
+              </div>
+              <button className={likedComment ? "comment-heart liked" : "comment-heart"} aria-label="Like comment" onClick={() => void toggleCommentLike(comment)}><Heart size={16} fill={likedComment ? "currentColor" : "none"}/><small>{comment.comment_likes?.length || 0}</small></button>
+            </div>
+            {replies.map(reply => {
+              const replyLiked = reply.comment_likes?.some(item => item.user_id === currentUserId);
+              return <div className="comment-row reply-row" key={reply.id}>
+                <div className="avatar blue comment-avatar">{commentInitial(reply)}</div>
+                <div className="comment-main">
+                  <div className="comment-bubble"><strong>{commentAuthor(reply)}</strong><p>{reply.body}</p></div>
+                  <div className="comment-meta">
+                    <button className="comment-time" onClick={() => setFullTimes(current => ({ ...current, [reply.id]: !fullTimes[reply.id] }))}>{fullTimes[reply.id] ? new Date(reply.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : relativeCommentTime(reply.created_at)}</button>
+                    {reply.author_id === currentUserId && canEditComment(reply.created_at) && <button onClick={() => { setEditing(reply); setEditDraft(reply.body); }}><Pencil size={12}/> Edit</button>}
+                  </div>
+                </div>
+                <button className={replyLiked ? "comment-heart liked" : "comment-heart"} aria-label="Like reply" onClick={() => void toggleCommentLike(reply)}><Heart size={16} fill={replyLiked ? "currentColor" : "none"}/><small>{reply.comment_likes?.length || 0}</small></button>
+              </div>;
+            })}
+            <button className="reply-link" onClick={() => { setReplyingTo(comment); setDraft(""); }}><Reply size={13}/> Reply</button>
+          </div>;
+        })}
+        {replyingTo?.post_id === post.dbId && <div className="replying-label">Replying to {commentAuthor(replyingTo)} <button onClick={() => setReplyingTo(null)}>Cancel</button></div>}
+        <form className="comment-composer" onSubmit={submitComment}>
+          <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={replyingTo?.post_id === post.dbId ? "Write a reply…" : "Write a comment…"} maxLength={2000}/>
+          <button disabled={busy || !draft.trim()} aria-label="Send comment"><Send size={16}/></button>
+        </form>
+        {commentError && <div className="comment-error" role="alert">{commentError}</div>}
+      </> : <div className="comment-empty">Comments are available on published community posts.</div>}
+      <button className="comment-gift-link" onClick={() => setGiftTarget({ postId: post.id, recipient: post.author })}><Gift size={14}/> Gifts are not available in this preview</button>
+    </div>}
+  </article>;
 }
 
 export default App;
