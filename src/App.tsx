@@ -128,6 +128,9 @@ function App() {
   const [notificationsError, setNotificationsError] = useState("");
   const [openComments, setOpenComments] = useState<number | null>(null);
   const [focusCommentId, setFocusCommentId] = useState<string | null>(null);
+  const [focusPostId, setFocusPostId] = useState<string | null>(null);
+  const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
+  const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ postId: number; recipient: string } | null>(null);
   const [giftHistory, setGiftHistory] = useState<string[]>([]);
   const [subscriptions, setSubscriptions] = useState<string[]>([]);
@@ -302,6 +305,8 @@ function App() {
     }
 
     if (item.type === "message") {
+      setNotificationConversationId(item.conversation_id);
+      setNotificationMessageId(item.message_id);
       choose("Messages");
       return;
     }
@@ -334,8 +339,7 @@ function App() {
     }
 
     if (!item.post_id) {
-      if (item.actor?.id) setSelectedProfileId(item.actor.id);
-      choose("Profile");
+      setNotice("This activity destination is no longer available.");
       return;
     }
 
@@ -364,8 +368,10 @@ function App() {
       }
     }
     if (targetPost) {
+      const shouldOpenComments = Boolean(item.comment_id) || item.type === "comment" || item.type === "reply" || item.type === "mention" || item.type === "comment_like";
       setFocusCommentId(item.comment_id || null);
-      setOpenComments(targetPost.id);
+      setFocusPostId(item.type === "post_like" ? item.post_id : null);
+      setOpenComments(shouldOpenComments ? targetPost.id : null);
       choose("Home");
     } else {
       choose("Home");
@@ -497,7 +503,7 @@ function App() {
             <section className="composer-card"><div className="composer-top"><Avatar initials={account.initials} color={account.color}/><textarea id="composer" value={draft} onChange={event => setDraft(event.target.value)} placeholder="What would you like to share with your community?" rows={2}/></div>{postMedia && <div className="post-media-preview">{postMedia.type === "image" ? <img src={postMedia.url} alt="Selected post media preview"/> : <video src={postMedia.url} controls/>}<button onClick={() => { URL.revokeObjectURL(postMedia.url); setPostMedia(null); }} aria-label="Remove attachment"><X size={15}/></button><small>{postMedia.name} · Preview only</small></div>}<div className="composer-bottom"><div className="composer-tools"><label className="composer-attach"><ImageIcon size={17}/><span>Photo / video</span><input type="file" accept="image/*,video/*" onChange={event => addPostMedia(event.target.files?.[0])}/></label><span><Globe2 size={14}/> Only visible in this preview</span></div><button className="primary-button" onClick={publish} disabled={!draft.trim() && !postMedia}><Send size={15}/> Publish</button></div></section>
 
             <div className="home-stream">
-              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
+              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
               {!feedLoading && signedInAccount && posts.length === 0 && <div className="empty-state"><Users/><strong>Your feed is ready</strong><p>Posts from real Grootplus members will appear here as people start sharing.</p></div>}
               <div className="stream-label">REELS <span>Short-form reels</span></div><div className="video-row">{videos.slice(0,2).map(video => <article className="video-card" key={video.title}><div className={"video-art " + video.tone}><Play size={22} fill="currentColor"/><span>{video.duration}</span></div><strong>{video.title}</strong><small>{video.creator} · {video.category}</small><em>Demo video preview</em></article>)}</div>
               <div className="stream-label">PEOPLE TO FOLLOW <span>Discover creators</span></div><div className="suggested-people">{suggestedPeople.slice(0,2).map(person => <div className="person-row" key={person.id}><Avatar initials={person.initials} color={person.color}/><div><strong>{person.name} <AccountTick level={person.verification}/></strong><span>{person.role}</span></div><button className="outline-button compact" onClick={() => toggleFollow(person.handle)}>{followed.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</div>
@@ -509,7 +515,7 @@ function App() {
 
           {section === "People" && <PeoplePanel/>}
 
-          {section === "Messages" && <MessagesPanel/>}
+          {section === "Messages" && <MessagesPanel initialConversationId={notificationConversationId} initialMessageId={notificationMessageId}/>}
 
           {section === "Communities" && <div className="community-grid">{["Groot Creators Circle","Groot Learning Grove","Groot Builders Network"].map((name,index) => <article className="community-card" key={name}><div className="community-large-icon">{["✳","⌘","◎"][index]}</div><span className="community-card-type">Fictional demo community</span><h3>{name}</h3><p>A welcoming space to exchange ideas, learn together and support creative projects.</p><div className="community-card-foot"><span><Users size={13}/> Sample community</span><button className="outline-button compact" onClick={() => setJoined(current => current.includes(name) ? current.filter(item => item !== name) : [...current,name])}>{joined.includes(name) ? "Joined" : "Join"}</button></div></article>)}</div>}
 
@@ -648,11 +654,11 @@ type LiveComment = {
   comment_likes: { user_id: string }[];
 };
 
-function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, focusCommentId, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
+function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, focusCommentId, focusPostId, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
   post: Post; liked: number[]; setLiked: (value: number[] | ((current: number[]) => number[])) => void;
   saved: number[]; setSaved: (value: number[] | ((current: number[]) => number[])) => void;
   openComments: number | null; setOpenComments: (value: number | null) => void;
-  focusCommentId: string | null;
+  focusCommentId: string | null; focusPostId: string | null;
   setGiftTarget: (value: { postId: number; recipient: string } | null) => void; setNotice: (value: string) => void;
   isOwn: boolean; boostPost: (id: number) => void; boostedPosts: number[];
 }) {
@@ -797,7 +803,12 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     comment.author?.display_name || comment.author?.username || "Grootplus member";
   const commentInitial = (comment: LiveComment) => commentAuthor(comment).trim().slice(0, 1).toUpperCase() || "G";
 
-  return <article className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")}>
+  useEffect(() => {
+    if (focusPostId !== post.dbId) return;
+    document.getElementById("notification-post-" + post.dbId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusPostId, post.dbId]);
+
+  return <article id={post.dbId ? "notification-post-" + post.dbId : undefined} className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")} style={focusPostId === post.dbId ? { outline: "2px solid rgba(47,128,237,.5)", borderRadius: 16, boxShadow: "0 0 0 5px rgba(47,128,237,.10)" } : undefined}>
     <div className="post-header">
       <Avatar initials={post.initials} color={post.color}/>
       <div className="post-author"><strong>{post.author} <AccountTick level={post.verification || "none"}/> {post.dbId ? null : <span className="demo-label">DEMO</span>}</strong></div>
