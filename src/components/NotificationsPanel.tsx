@@ -56,7 +56,7 @@ export default function NotificationsPanel({ onUnreadChange }: { onUnreadChange?
     if (!supabase || !userId) return;
     const channel = supabase.channel("grootplus-notifications-" + userId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "recipient_id=eq." + userId }, () => { void load(); })
-      .subscribe();
+      .subscribe(status => { if (status === "SUBSCRIBED") void load(); });
     return () => { void supabase?.removeChannel(channel); };
   }, [userId, load]);
 
