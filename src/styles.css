@@ -923,3 +923,20 @@ body{font-size:16px}
 .dark-mode .comment-edit button.comment-cancel{background:#35465e;color:#f1f5fb}
 .dark-mode .comment-compose input{background:#17263c!important;color:#f1f5fb!important;border-color:#526783!important}
 .dark-mode .comment-compose input::placeholder{color:#bdc9da!important}
+
+
+/* Compact Instagram-style comment metadata and actions */
+.comment-time-toggle{border:0;background:transparent;padding:0 4px;color:#64748b;font-size:11px;font-weight:650;cursor:pointer}
+.comment-time-full{font-size:11px;color:#64748b;padding-left:4px}
+.comment-meta-actions{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 5px 0 4px}
+.comment-reply-button{border:0;background:transparent;padding:3px 0;color:#52647d;font-size:12px;font-weight:750;cursor:pointer}
+.comment-heart-button{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#64748b;padding:4px;cursor:pointer}
+.comment-heart-button.liked{color:#df4775}
+.comment-reply-compose{display:flex;gap:7px;width:100%;margin-top:4px}
+.comment-reply-compose input{flex:1;min-width:0;border:1px solid #aebed2;border-radius:9px;padding:8px 10px;background:#fff;color:#24344d;font:inherit;font-size:13px}
+.comment-reply-compose button{border:0;border-radius:8px;padding:0 12px;background:#245fdb;color:#fff;font-weight:750}
+.dark-mode .comment-time-toggle,.dark-mode .comment-time-full{color:#bdc9da}
+.dark-mode .comment-reply-button{color:#c5d2e5}
+.dark-mode .comment-heart-button{color:#bdc9da}
+.dark-mode .comment-heart-button.liked{color:#ff78a1}
+.dark-mode .comment-reply-compose input{background:#17263c;color:#f1f5fb;border-color:#526783}
