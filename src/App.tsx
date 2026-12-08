@@ -226,11 +226,15 @@ function App() {
     const channel = client
       .channel("member-notifications-" + memberId)
       .on("postgres_changes", {
-        event: "*",
+        event: "INSERT",
         schema: "public",
         table: "notifications",
         filter: "recipient_id=eq." + memberId
-      }, () => { void loadNotifications(); })
+      }, payload => {
+        const created = payload.new as { type?: string };
+        setNotice(created.type === "reply" ? "Someone replied to your comment." : "Someone commented on your post.");
+        void loadNotifications();
+      })
       .subscribe();
     return () => {
       active = false;
