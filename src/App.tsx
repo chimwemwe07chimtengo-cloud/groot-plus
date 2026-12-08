@@ -251,7 +251,7 @@ function App() {
         schema: "public",
         table: "notifications",
         filter: "recipient_id=eq." + memberId
-      }, payload => {
+      }, () => {
         void loadNotifications();
       })
       .subscribe();
