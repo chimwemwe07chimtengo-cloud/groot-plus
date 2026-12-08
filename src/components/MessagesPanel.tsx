@@ -151,8 +151,8 @@ export default function MessagesPanel() {
   return <section className="settings-card" style={{ padding: 18 }}>
     <div className="card-title-row"><div><h2>Messages</h2><p>Your private conversations, synced through your Grootplus account.</p></div><MessageCircle size={22}/></div>
     {error && <div className="preview-disclaimer" role="alert"><strong>Messages notice</strong><p>{error}</p></div>}
-    {loading ? <p>Loading your conversations…</p> : !userId ? <p>Sign in to access your conversations.</p> : <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.85fr) minmax(0, 1.4fr)", gap: 16, minHeight: 420 }}>
-      <div style={{ minWidth: 0 }}>
+    {loading ? <p>Loading your conversations…</p> : !userId ? <p>Sign in to access your conversations.</p> : <div className="messages-layout">
+      <div className="messages-list">
         <label style={{ display: "flex", gap: 8, alignItems: "center", border: "1px solid var(--border, #dce2eb)", borderRadius: 12, padding: "9px 11px" }}>
           <Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a person" aria-label="Find a person" style={{ minWidth: 0, width: "100%", border: 0, outline: 0, background: "transparent" }}/>
         </label>
@@ -170,7 +170,7 @@ export default function MessagesPanel() {
           {conversations.length === 0 && people.length === 0 && <p style={{ opacity: .7, padding: 10 }}>No conversations yet. Search for a member above to start one.</p>}
         </div>
       </div>
-      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid var(--border, #e5e9f0)", borderRadius: 14, overflow: "hidden" }}>
+      <div className="messages-thread-panel" style={{ minWidth: 0, display: "flex", flexDirection: "column", border: "1px solid var(--border, #e5e9f0)", borderRadius: 14, overflow: "hidden" }}>
         {selected ? <>
           <div style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e9f0)" }}><strong>{selected.title || (otherMembers[0] ? displayName(otherMembers[0]) : "Conversation")}</strong><small style={{ display: "block", opacity: .65 }}>{selected.is_group ? "Group conversation" : "Private conversation"}</small></div>
           <div style={{ flex: 1, minHeight: 260, maxHeight: 430, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
