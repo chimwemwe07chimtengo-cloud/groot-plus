@@ -89,7 +89,11 @@ export default function PeoplePanel() {
         setNotice("You unfollowed this member.");
       } else {
         if (profile.is_private) {
-          setNotice("This profile is private. Follow requests need an approval workflow before they can be sent.");
+          const { error: requestError } = await supabase.from("follow_requests")
+            .insert({ requester_id: userId, target_id: profile.id, status: "pending" });
+          if (requestError) throw requestError;
+          setPendingRequests((current) => [...current, profile.id]);
+          setNotice("Follow request sent. You’ll be notified when it is reviewed.");
           return;
         }
         const { error: addError } = await supabase.from("follows")
@@ -105,7 +109,40 @@ export default function PeoplePanel() {
     }
   }
 
-  async function cancelRequest(profile: Profile) {\n    if (!supabase || !userId || busyId) return;\n    setBusyId(profile.id); setError(""); setNotice("");\n    try {\n      const { error: cancelError } = await supabase.from("follow_requests")\n        .update({ status: "cancelled", updated_at: new Date().toISOString() })\n        .eq("requester_id", userId).eq("target_id", profile.id).eq("status", "pending");\n      if (cancelError) throw cancelError;\n      setPendingRequests((current) => current.filter((id) => id !== profile.id));\n      setNotice("Follow request cancelled.");\n    } catch (err) { setError(err instanceof Error ? err.message : "Could not cancel the request."); }\n    finally { setBusyId(""); }\n  }\n\n  return <section className="settings-card" style={{ padding: 18 }}>
+  async function cancelRequest(profile: Profile) {
+    if (!supabase || !userId || busyId) return;
+    setBusyId(profile.id); setError(""); setNotice("");
+    try {
+      const { error: cancelError } = await supabase.from("follow_requests")
+        .update({ status: "cancelled", updated_at: new Date().toISOString() })
+        .eq("requester_id", userId).eq("target_id", profile.id).eq("status", "pending");
+      if (cancelError) throw cancelError;
+      setPendingRequests((current) => current.filter((id) => id !== profile.id));
+      setNotice("Follow request cancelled.");
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not cancel the request."); }
+    finally { setBusyId(""); }
+  }
+
+  async function cancelRequest(profile: Profile) {
+    if (!supabase || !userId || busyId) return;
+    setBusyId(profile.id);
+    setError("");
+    setNotice("");
+    try {
+      const { error: cancelError } = await supabase.from("follow_requests")
+        .update({ status: "cancelled", updated_at: new Date().toISOString() })
+        .eq("requester_id", userId).eq("target_id", profile.id).eq("status", "pending");
+      if (cancelError) throw cancelError;
+      setPendingRequests((current) => current.filter((id) => id !== profile.id));
+      setNotice("Follow request cancelled.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not cancel the request.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  return <section className="settings-card" style={{ padding: 18 }}>
     <div className="card-title-row">
       <div><h2>Discover people</h2><p>Find real Grootplus members by name or username.</p></div>
       <Users size={22}/>
@@ -120,7 +157,9 @@ export default function PeoplePanel() {
     {!loading && term.trim() && profiles.length === 0 && !error && <p>No matching public profiles found.</p>}
     <div className="people-list">
       {profiles.map((profile) => {
-        const isFollowing = following.includes(profile.id);\n        const isRequested = pendingRequests.includes(profile.id);
+        const isFollowing = following.includes(profile.id);
+        const isRequested = pendingRequests.includes(profile.id);
+        const isRequested = pendingRequests.includes(profile.id);
         const initials = (profile.display_name || profile.username || "G").trim().slice(0, 1).toUpperCase();
         return <div className="person-row" key={profile.id}>
           {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="avatar" style={{ objectFit: "cover" }}/> : <div className="avatar blue">{initials}</div>}
@@ -129,8 +168,8 @@ export default function PeoplePanel() {
             <span>@{profile.username || "member"}{profile.is_private ? " · Private" : ""}</span>
             {profile.bio && <small style={{ display: "block", opacity: .7 }}>{profile.bio}</small>}
           </div>
-          <button className="outline-button compact" disabled={busyId === profile.id || (profile.is_private && !isFollowing)} onClick={() => void toggleFollow(profile)}>
-            {busyId === profile.id ? <LoaderCircle size={14}/> : isFollowing ? <><UserCheck size={14}/> Following</> : <><UserPlus size={14}/> Follow</>}
+          <button className="outline-button compact" disabled={busyId === profile.id} onClick={() => void (isRequested ? cancelRequest(profile) : toggleFollow(profile))}>
+            {busyId === profile.id ? <LoaderCircle size={14}/> : isFollowing ? <><UserCheck size={14}/> Following</> : isRequested ? "Requested · Cancel" : <><UserPlus size={14}/> Follow</>}
           </button>
         </div>;
       })}
