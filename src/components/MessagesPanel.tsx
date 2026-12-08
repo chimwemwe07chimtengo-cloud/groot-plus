@@ -8,7 +8,7 @@ import {
 } from "../lib/messaging";
 
 type Person = { id: string; username: string | null; display_name: string; avatar_url: string | null };
-export default function MessagesPanel() {
+export default function MessagesPanel({ initialConversationId, initialMessageId }: { initialConversationId?: string | null; initialMessageId?: string | null }) {
   const [userId, setUserId] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -64,6 +64,12 @@ export default function MessagesPanel() {
   }, [refreshConversations]);
 
   useEffect(() => {
+    if (initialConversationId && conversations.some((conversation) => conversation.id === initialConversationId)) {
+      setSelectedId(initialConversationId);
+    }
+  }, [initialConversationId, conversations]);
+
+  useEffect(() => {
     if (!selectedId) { setMessages([]); return; }
     let active = true;
     void refreshMessages(selectedId).catch((err) => {
@@ -75,6 +81,11 @@ export default function MessagesPanel() {
     });
     return () => { active = false; unsubscribe(); };
   }, [selectedId, refreshMessages, refreshConversations]);
+
+  useEffect(() => {
+    if (!initialMessageId || !messages.some((message) => message.id === initialMessageId)) return;
+    document.getElementById("notification-message-" + initialMessageId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [initialMessageId, messages]);
 
   useEffect(() => {
     let active = true;
@@ -174,8 +185,8 @@ export default function MessagesPanel() {
         {selected ? <>
           <div style={{ padding: 12, borderBottom: "1px solid var(--border, #e5e9f0)" }}><strong>{selected.title || (otherMembers[0] ? displayName(otherMembers[0]) : "Conversation")}</strong><small style={{ display: "block", opacity: .65 }}>{selected.is_group ? "Group conversation" : "Private conversation"}</small></div>
           <div style={{ flex: 1, minHeight: 260, maxHeight: 430, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
-            {messages.map((message) => <div key={message.id} style={{ alignSelf: message.sender_id === userId ? "flex-end" : "flex-start", maxWidth: "88%" }}>
-              <button onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at} style={{ border: 0, borderRadius: 14, padding: "10px 12px", textAlign: "left", background: message.sender_id === userId ? "var(--primary, #2864e8)" : "var(--surface-strong, #edf2fa)", color: message.sender_id === userId ? "white" : "inherit" }}>
+            {messages.map((message) => <div id={"notification-message-" + message.id} key={message.id} style={{ alignSelf: message.sender_id === userId ? "flex-end" : "flex-start", maxWidth: "88%" }}>
+              <button onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at} style={{ border: 0, borderRadius: 14, padding: "10px 12px", textAlign: "left", background: message.sender_id === userId ? "var(--primary, #2864e8)" : "var(--surface-strong, #edf2fa)", color: message.sender_id === userId ? "white" : "inherit", outline: initialMessageId === message.id ? "2px solid var(--primary, #2864e8)" : "none", boxShadow: initialMessageId === message.id ? "0 0 0 5px rgba(40,100,232,.13)" : "none", borderRadius: 16, transition: "box-shadow .2s ease" }}>
                 {message.deleted_at ? <em>This message was deleted</em> : message.body}
               </button>
               <small style={{ display: "block", opacity: .65, marginTop: 3 }}>{new Date(message.created_at).toLocaleString()}{message.edited_at ? " · edited" : ""}</small>
