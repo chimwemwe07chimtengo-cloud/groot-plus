@@ -4,7 +4,7 @@ import MessagesPanel from "./components/MessagesPanel";
 import PeoplePanel from "./components/PeoplePanel";
 import InterestsPanel from "./components/InterestsPanel";
 import {
-  ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
+  ArrowUpRight, AtSign, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
   Menu, MessageCircle, Moon, MoreHorizontal, Pencil, Play, Reply, Search, Send, Settings, LogOut, Clapperboard,
   ShieldCheck, Sparkles, Sun, Heart, Users, Wallet, X, UserRound, Image as ImageIcon, Radio
@@ -14,15 +14,34 @@ type Section = "Home" | "Reels" | "People" | "Messages" | "Jobs" | "Communities"
 type DemoAccount = { id: string; name: string; handle: string; initials: string; role: string; color: string; bio: string; region: string; verification: "none" | "premium" | "business" };
 type Post = { id: number; dbId?: string; author: string; handle: string; initials: string; role: string; body: string; tag: string; likes: number; comments: number; color: string; mediaUrl?: string; mediaType?: "image" | "video"; featured?: boolean; verification?: "none" | "premium" | "business" };
 type GiftItem = { name: string; emoji: string; price: number };
+type NotificationType = "comment" | "reply" | "post_like" | "comment_like" | "follow" | "mention" | "message" | "system";
 type LiveNotification = {
   id: string;
-  type: "comment" | "reply";
-  post_id: string;
-  comment_id: string;
+  type: NotificationType;
+  post_id: string | null;
+  comment_id: string | null;
+  conversation_id: string | null;
+  message_id: string | null;
+  target_profile_id: string | null;
+  metadata: Record<string, unknown> | null;
   created_at: string;
   read_at: string | null;
   actor: { id: string; username: string | null; display_name: string; avatar_url: string | null } | null;
 };
+
+function notificationLabel(type: NotificationType) {
+  const labels: Record<NotificationType, string> = {
+    comment: " commented on your post",
+    reply: " replied to your comment",
+    post_like: " liked your post",
+    comment_like: " liked your comment",
+    follow: " started following you",
+    mention: " mentioned you",
+    message: " sent you a message",
+    system: " shared a Grootplus update"
+  };
+  return labels[type];
+}
 
 const demoAccounts: DemoAccount[] = [
   { id: "horizon", name: "Groot Horizon", handle: "@groothorizon", initials: "GH", role: "Creative founder", color: "blue", verification: "premium", bio: "Growing ideas into possibilities. Exploring technology, creativity and community.", region: "Malawi" },
@@ -209,7 +228,7 @@ function App() {
       setNotificationsLoading(true);
       const { data, error } = await client
         .from("notifications")
-        .select("id,type,post_id,comment_id,created_at,read_at,actor:profiles!notifications_actor_id_fkey(id,username,display_name,avatar_url)")
+        .select("id,type,post_id,comment_id,conversation_id,message_id,target_profile_id,metadata,created_at,read_at,actor:profiles!notifications_actor_id_fkey(id,username,display_name,avatar_url)")
         .eq("recipient_id", memberId)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -231,8 +250,12 @@ function App() {
         table: "notifications",
         filter: "recipient_id=eq." + memberId
       }, payload => {
-        const created = payload.new as { type?: string };
-        setNotice(created.type === "reply" ? "Someone replied to your comment." : "Someone commented on your post.");
+        const created = payload.new as { type?: NotificationType };
+        const toastLabels: Partial<Record<NotificationType, string>> = {
+          comment: "Someone commented on your post.",
+          reply: "Someone replied to your comment."
+        };
+        if (created.type && toastLabels[created.type]) setNotice(toastLabels[created.type]!);
         void loadNotifications();
       })
       .subscribe();
@@ -280,6 +303,27 @@ function App() {
       if (!error) {
         setNotifications(current => current.map(row => row.id === item.id ? { ...row, read_at: readAt } : row));
       }
+    }
+
+    if (item.type === "message") {
+      choose("Messages");
+      return;
+    }
+    if (item.type === "follow") {
+      if (item.actor?.id) setSelectedProfileId(item.actor.id);
+      choose("Profile");
+      return;
+    }
+    if (item.type === "system") {
+      const message = typeof item.metadata?.message === "string" ? item.metadata.message : "You have a new Grootplus update.";
+      setNotice(message);
+      return;
+    }
+
+    if (!item.post_id) {
+      if (item.actor?.id) setSelectedProfileId(item.actor.id);
+      choose("Profile");
+      return;
     }
 
     let targetPost = posts.find(post => post.dbId === item.post_id);
@@ -468,13 +512,22 @@ function App() {
             {!signedInAccount ? <div className="empty-state"><Bell/><strong>Sign in to see your notifications</strong><p>Comment and reply activity for your account will appear here.</p></div>
               : notificationsLoading && notifications.length === 0 ? <div className="empty-state"><strong>Loading notifications…</strong></div>
               : notificationsError ? <div className="notification-error" role="alert">Notifications could not be loaded: {notificationsError}</div>
-              : notifications.length === 0 ? <div className="empty-state"><Bell/><strong>No notifications yet</strong><p>When someone comments on your post or replies to your comment, you'll see it here.</p></div>
+              : notifications.length === 0 ? <div className="empty-state"><Bell/><strong>No notifications yet</strong><p>Your comments, replies, likes, follows, mentions and messages will appear here.</p></div>
               : <div className="notification-list">{notifications.map(item => {
-                const actorName = item.actor?.display_name || item.actor?.username || "A Grootplus member";
-                const isReply = item.type === "reply";
-                return <button type="button" className={"notification-item" + (item.read_at ? "" : " unread")} key={item.id} onClick={() => void openNotification(item)} aria-label={actorName + (isReply ? " replied to your comment" : " commented on your post")}>
-                  <div className="notification-icon">{isReply ? <Reply size={16}/> : <MessageCircle size={16}/>}</div>
-                  <div className="notification-copy"><strong>{actorName}</strong><span>{isReply ? " replied to your comment" : " commented on your post"}</span><p>Tap to open the conversation</p><small>{relativeCommentTime(item.created_at)}</small></div>
+                const actorName = item.actor?.display_name || item.actor?.username || (item.type === "system" ? "Grootplus" : "A Grootplus member");
+                const label = notificationLabel(item.type);
+                const Icon = item.type === "reply" ? Reply
+                  : item.type === "post_like" || item.type === "comment_like" ? Heart
+                  : item.type === "follow" ? Users
+                  : item.type === "message" ? MessageCircle
+                  : item.type === "mention" ? AtSign : item.type === "system" ? Bell : MessageCircle;
+                const destination = item.type === "message" ? "Tap to open Messages"
+                  : item.type === "follow" ? "Tap to view profile"
+                  : item.type === "system" ? "Tap to read update"
+                  : "Tap to view activity";
+                return <button type="button" className={"notification-item" + (item.read_at ? "" : " unread")} key={item.id} onClick={() => void openNotification(item)} aria-label={actorName + label}>
+                  <div className="notification-icon"><Icon size={16}/></div>
+                  <div className="notification-copy"><strong>{actorName}</strong><span>{label}</span><p>{destination}</p><small>{relativeCommentTime(item.created_at)}</small></div>
                   {!item.read_at && <span className="unread-dot" aria-label="Unread"/>}
                 </button>;
               })}</div>}
