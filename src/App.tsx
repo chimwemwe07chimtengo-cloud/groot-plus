@@ -320,7 +320,7 @@ function App() {
                   <h2>{settingsTab} settings</h2>
                   <p>
                     {settingsTab === "Account"
-                      ? {signedInAccount ? "Your Grootplus account is connected. Your profile details are loaded from your signed-in account." : "You are exploring with a fictional preview account. Sign in to use your own Grootplus identity."}
+                      ? (signedInAccount ? "Your Grootplus account is connected. Your profile details are loaded from your signed-in account." : "You are exploring with a fictional preview account. Sign in to use your own Grootplus identity.")
                       : settingsTab === "Privacy"
                         ? "Privacy, blocking and reporting controls must be completed before real member accounts launch."
                         : "Choose your appearance for this browser."}
