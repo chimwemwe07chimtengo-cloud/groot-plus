@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { supabase } from "./lib/supabase";
 import MessagesPanel from "./components/MessagesPanel";
 import PostFeed from "./components/PostFeed";
