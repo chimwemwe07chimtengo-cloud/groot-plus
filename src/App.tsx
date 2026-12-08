@@ -127,6 +127,7 @@ function App() {
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState("");
   const [openComments, setOpenComments] = useState<number | null>(null);
+  const [focusCommentId, setFocusCommentId] = useState<string | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ postId: number; recipient: string } | null>(null);
   const [giftHistory, setGiftHistory] = useState<string[]>([]);
   const [subscriptions, setSubscriptions] = useState<string[]>([]);
@@ -251,12 +252,6 @@ function App() {
         table: "notifications",
         filter: "recipient_id=eq." + memberId
       }, payload => {
-        const created = payload.new as { type?: NotificationType };
-        const toastLabels: Partial<Record<NotificationType, string>> = {
-          comment: "Someone commented on your post.",
-          reply: "Someone replied to your comment."
-        };
-        if (created.type && toastLabels[created.type]) setNotice(toastLabels[created.type]!);
         void loadNotifications();
       })
       .subscribe();
@@ -369,6 +364,7 @@ function App() {
       }
     }
     if (targetPost) {
+      setFocusCommentId(item.comment_id || null);
       setOpenComments(targetPost.id);
       choose("Home");
     } else {
@@ -501,7 +497,7 @@ function App() {
             <section className="composer-card"><div className="composer-top"><Avatar initials={account.initials} color={account.color}/><textarea id="composer" value={draft} onChange={event => setDraft(event.target.value)} placeholder="What would you like to share with your community?" rows={2}/></div>{postMedia && <div className="post-media-preview">{postMedia.type === "image" ? <img src={postMedia.url} alt="Selected post media preview"/> : <video src={postMedia.url} controls/>}<button onClick={() => { URL.revokeObjectURL(postMedia.url); setPostMedia(null); }} aria-label="Remove attachment"><X size={15}/></button><small>{postMedia.name} · Preview only</small></div>}<div className="composer-bottom"><div className="composer-tools"><label className="composer-attach"><ImageIcon size={17}/><span>Photo / video</span><input type="file" accept="image/*,video/*" onChange={event => addPostMedia(event.target.files?.[0])}/></label><span><Globe2 size={14}/> Only visible in this preview</span></div><button className="primary-button" onClick={publish} disabled={!draft.trim() && !postMedia}><Send size={15}/> Publish</button></div></section>
 
             <div className="home-stream">
-              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
+              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
               {!feedLoading && signedInAccount && posts.length === 0 && <div className="empty-state"><Users/><strong>Your feed is ready</strong><p>Posts from real Grootplus members will appear here as people start sharing.</p></div>}
               <div className="stream-label">REELS <span>Short-form reels</span></div><div className="video-row">{videos.slice(0,2).map(video => <article className="video-card" key={video.title}><div className={"video-art " + video.tone}><Play size={22} fill="currentColor"/><span>{video.duration}</span></div><strong>{video.title}</strong><small>{video.creator} · {video.category}</small><em>Demo video preview</em></article>)}</div>
               <div className="stream-label">PEOPLE TO FOLLOW <span>Discover creators</span></div><div className="suggested-people">{suggestedPeople.slice(0,2).map(person => <div className="person-row" key={person.id}><Avatar initials={person.initials} color={person.color}/><div><strong>{person.name} <AccountTick level={person.verification}/></strong><span>{person.role}</span></div><button className="outline-button compact" onClick={() => toggleFollow(person.handle)}>{followed.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</div>
@@ -652,10 +648,11 @@ type LiveComment = {
   comment_likes: { user_id: string }[];
 };
 
-function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
+function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, focusCommentId, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
   post: Post; liked: number[]; setLiked: (value: number[] | ((current: number[]) => number[])) => void;
   saved: number[]; setSaved: (value: number[] | ((current: number[]) => number[])) => void;
   openComments: number | null; setOpenComments: (value: number | null) => void;
+  focusCommentId: string | null;
   setGiftTarget: (value: { postId: number; recipient: string } | null) => void; setNotice: (value: string) => void;
   isOwn: boolean; boostPost: (id: number) => void; boostedPosts: number[];
 }) {
@@ -685,6 +682,14 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     setComments((data ?? []) as unknown as LiveComment[]);
     setCommentError("");
   }
+
+  useEffect(() => {
+    if (!focusCommentId || openComments !== post.id || !comments.length) return;
+    const target = comments.find(comment => comment.id === focusCommentId);
+    if (!target) return;
+    const parent = target.parent_comment_id ? comments.find(comment => comment.id === target.parent_comment_id) : target;
+    if (parent) setReplyingTo(parent);
+  }, [focusCommentId, openComments, post.id, comments]);
 
   useEffect(() => {
     let active = true;
@@ -811,7 +816,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
           const likedComment = comment.comment_likes?.some(item => item.user_id === currentUserId);
           const replies = repliesFor(comment.id);
           return <div className="comment-thread" key={comment.id}>
-            <div className="comment-row">
+            <div className={"comment-row" + (focusCommentId === comment.id ? " notification-focus" : "")}>
               <div className="avatar blue comment-avatar">{commentInitial(comment)}</div>
               <div className="comment-main">
                 <div className="comment-bubble">
@@ -830,7 +835,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
             </div>
             {replies.map(reply => {
               const replyLiked = reply.comment_likes?.some(item => item.user_id === currentUserId);
-              return <div className="comment-row reply-row" key={reply.id}>
+              return <div className={"comment-row reply-row" + (focusCommentId === reply.id ? " notification-focus" : "")} key={reply.id}>
                 <div className="avatar blue comment-avatar">{commentInitial(reply)}</div>
                 <div className="comment-main">
                   <div className="comment-bubble"><strong>{commentAuthor(reply)}</strong><p>{reply.body}</p></div>
