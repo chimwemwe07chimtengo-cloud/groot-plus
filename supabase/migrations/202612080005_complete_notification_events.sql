@@ -157,20 +157,6 @@ create trigger comments_create_mention_notifications
 after insert on public.comments
 for each row execute function public.notify_content_mentions();
 
--- Keep comment-like notifications ready for deployments that already have
--- a comment_likes table. The trigger reads the conventional user_id/comment_id
--- columns without requiring that optional table to exist in every deployment.
-do $$
-begin
-  if to_regclass('public.comment_likes') is not null then
-    execute 'drop trigger if exists comment_likes_create_notification on public.comment_likes';
-    execute 'create trigger comment_likes_create_notification
-      after insert on public.comment_likes
-      for each row execute function public.notify_comment_like()';
-  end if;
-end;
-$$;
-
 create or replace function public.notify_comment_like()
 returns trigger
 language plpgsql
@@ -210,3 +196,18 @@ $$;
 
 -- Notifications remain private to their recipient. Platform/system events
 -- are inserted by trusted server-side code using the service role.
+
+
+-- Keep comment-like notifications ready for deployments that already have
+-- a comment_likes table. The trigger reads the conventional user_id/comment_id
+-- columns without requiring that optional table to exist in every deployment.
+do $$
+begin
+  if to_regclass('public.comment_likes') is not null then
+    execute 'drop trigger if exists comment_likes_create_notification on public.comment_likes';
+    execute 'create trigger comment_likes_create_notification
+      after insert on public.comment_likes
+      for each row execute function public.notify_comment_like()';
+  end if;
+end;
+$$;
