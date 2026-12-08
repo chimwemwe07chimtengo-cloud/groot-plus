@@ -896,3 +896,30 @@ body{font-size:16px}
   .messages-thread-panel form{position:sticky;bottom:0;background:var(--surface,#fff)}
 }
 .dark-mode .messages-list{border-color:#34445e}
+
+
+/* Comment readability, timestamps and inline editing */
+.comment-preview{color:#26364f}
+.comment-preview>strong{display:block;color:#26364f;font-weight:800;margin-bottom:12px}
+.comment-line{display:flex;align-items:flex-start;gap:9px;margin:12px 0}
+.comment-content{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%}
+.comment-bubble{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%;border:0;border-radius:12px;padding:9px 12px;background:#f0f4fa;color:#24344d;text-align:left;cursor:pointer;font:inherit;line-height:1.45}
+.comment-bubble b{font-size:13px;color:#1e3558;font-weight:800}
+.comment-bubble span{overflow-wrap:anywhere;color:#29384d}
+.comment-time{font-size:11px;color:#64748b;font-weight:550;padding-left:4px}
+.comment-edit{display:flex;flex-wrap:wrap;gap:7px;width:100%;margin-top:4px}
+.comment-edit textarea{flex:1 1 100%;min-height:72px;resize:vertical;border:1px solid #aebed2;border-radius:10px;padding:10px;color:#24344d;background:#fff;font:inherit}
+.comment-edit button{border:0;border-radius:8px;padding:8px 13px;background:#245fdb;color:#fff;font-weight:750}
+.comment-edit button.comment-cancel{background:#e7edf5;color:#34445b}
+.comment-compose input{color:#20324e!important;background:#fff!important;border:1px solid #aebed2!important}
+.comment-compose input::placeholder{color:#64748b!important;opacity:1}
+.comment-compose button{background:#245fdb!important;color:#fff!important}
+.dark-mode .comment-preview,.dark-mode .comment-preview>strong{color:#e7edf7}
+.dark-mode .comment-bubble{background:#263751;color:#f1f5fb}
+.dark-mode .comment-bubble b{color:#b9d0ff}
+.dark-mode .comment-bubble span{color:#edf3fc}
+.dark-mode .comment-time{color:#bdc9da}
+.dark-mode .comment-edit textarea{background:#17263c;color:#f1f5fb;border-color:#526783}
+.dark-mode .comment-edit button.comment-cancel{background:#35465e;color:#f1f5fb}
+.dark-mode .comment-compose input{background:#17263c!important;color:#f1f5fb!important;border-color:#526783!important}
+.dark-mode .comment-compose input::placeholder{color:#bdc9da!important}
