@@ -590,12 +590,10 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     <div className="post-header">
       <Avatar initials={post.initials} color={post.color}/>
       <div className="post-author"><strong>{post.author} <AccountTick level={post.verification || "none"}/> {post.dbId ? null : <span className="demo-label">DEMO</span>}</strong></div>
-      <span className="post-time">{post.dbId ? "Grootplus" : "Sample post"}</span>
       <button className="more-button" aria-label="Post options" onClick={() => setNotice(post.dbId ? "Post options will be connected next." : "This is a fictional demo post.")}><MoreHorizontal size={19}/></button>
     </div>
     {post.body && <p className="post-body">{post.body}</p>}
     {post.mediaUrl && <div className="post-media-content">{post.mediaType === "image" ? <img src={post.mediaUrl} alt="Post attachment"/> : <video src={post.mediaUrl} controls playsInline/>}</div>}
-    <div className="post-tag"># {post.tag.toLowerCase()}</div>
     <div className="post-actions">
       <button className={isLiked ? "post-action is-liked" : "post-action"} onClick={() => void like()}><Heart size={16} fill={isLiked ? "currentColor" : "none"}/>{post.dbId ? likeCount : post.likes + (isLiked ? 1 : 0)} <span>Like</span></button>
       <button className="post-action" onClick={() => setOpenComments(openComments === post.id ? null : post.id)}><MessageCircle size={16}/>{post.dbId ? comments.length : post.comments} <span>Comments</span></button>
