@@ -130,14 +130,21 @@ function App() {
   const [focusCommentId, setFocusCommentId] = useState<string | null>(null);
   const [focusPostId, setFocusPostId] = useState<string | null>(null);
   const [notificationFocusVersion, setNotificationFocusVersion] = useState(0);
+  const [notificationFocusFading, setNotificationFocusFading] = useState(false);
 
   useEffect(() => {
     if (!notificationFocusVersion) return;
-    const timeout = window.setTimeout(() => {
+    setNotificationFocusFading(false);
+    const fadeTimeout = window.setTimeout(() => setNotificationFocusFading(true), 4000);
+    const clearTimeoutId = window.setTimeout(() => {
       setFocusCommentId(null);
       setFocusPostId(null);
+      setNotificationFocusFading(false);
     }, 5000);
-    return () => window.clearTimeout(timeout);
+    return () => {
+      window.clearTimeout(fadeTimeout);
+      window.clearTimeout(clearTimeoutId);
+    };
   }, [notificationFocusVersion]);
   const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
   const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
@@ -836,7 +843,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     document.getElementById("notification-post-" + post.dbId)?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [focusPostId, focusVersion, post.dbId]);
 
-  return <article id={post.dbId ? "notification-post-" + post.dbId : undefined} className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")} style={focusPostId === post.dbId ? { backgroundColor: "rgba(34, 76, 126, .16)", transition: "background-color 180ms ease" } : undefined}>
+  return <article id={post.dbId ? "notification-post-" + post.dbId : undefined} className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")} style={focusPostId === post.dbId ? { backgroundColor: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .16)", transition: "background-color 1000ms ease" } : undefined}>
     <div className="post-header">
       <Avatar initials={post.initials} color={post.color}/>
       <div className="post-author"><strong>{post.author} <AccountTick level={post.verification || "none"}/> {post.dbId ? null : <span className="demo-label">DEMO</span>}</strong></div>
@@ -856,7 +863,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
           const likedComment = comment.comment_likes?.some(item => item.user_id === currentUserId);
           const replies = repliesFor(comment.id);
           return <div className="comment-thread" key={comment.id}>
-            <div id={"notification-comment-" + comment.id} className={"comment-row" + (focusCommentId === comment.id ? " notification-focus" : "")} style={focusCommentId === comment.id ? { background: "rgba(34, 76, 126, .19)", borderRadius: 12, transition: "background-color 180ms ease" } : undefined}>
+            <div id={"notification-comment-" + comment.id} className={"comment-row" + (focusCommentId === comment.id ? " notification-focus" : "")} style={focusCommentId === comment.id ? { background: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .19)", borderRadius: 12, padding: "8px 8px", margin: "5px 0", boxSizing: "border-box", transition: "background-color 1000ms ease" } : undefined}>
               <div className="avatar blue comment-avatar">{commentInitial(comment)}</div>
               <div className="comment-main">
                 <div className="comment-bubble">
@@ -875,7 +882,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
             </div>
             {replies.map(reply => {
               const replyLiked = reply.comment_likes?.some(item => item.user_id === currentUserId);
-              return <div id={"notification-comment-" + reply.id} className={"comment-row reply-row" + (focusCommentId === reply.id ? " notification-focus" : "")} style={focusCommentId === reply.id ? { background: "rgba(34, 76, 126, .19)", borderRadius: 12, transition: "background-color 180ms ease" } : undefined} key={reply.id}>
+              return <div id={"notification-comment-" + reply.id} className={"comment-row reply-row" + (focusCommentId === reply.id ? " notification-focus" : "")} style={focusCommentId === reply.id ? { background: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .19)", borderRadius: 12, padding: "8px 8px", margin: "5px 0", boxSizing: "border-box", transition: "background-color 1000ms ease" } : undefined} key={reply.id}>
                 <div className="avatar blue comment-avatar">{commentInitial(reply)}</div>
                 <div className="comment-main">
                   <div className="comment-bubble"><strong>{commentAuthor(reply)}</strong><p>{reply.body}</p></div>
