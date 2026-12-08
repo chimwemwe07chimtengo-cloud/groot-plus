@@ -20,6 +20,11 @@ create table if not exists public.comment_likes (
 alter table public.comment_likes enable row level security;
 grant select, insert, delete on public.comment_likes to authenticated;
 
+grant select, insert, update, delete on public.posts, public.post_likes, public.comments, public.follows to authenticated;
+
+drop policy if exists "Comment likes visible on accessible comments" on public.comment_likes;
+drop policy if exists "Members like comments as themselves" on public.comment_likes;
+drop policy if exists "Members remove their own comment likes" on public.comment_likes;
 create policy "Comment likes visible on accessible comments"
 on public.comment_likes for select to authenticated
 using (exists (
@@ -54,7 +59,9 @@ create table if not exists public.notifications (
 create index if not exists notifications_recipient_created_idx
 on public.notifications(recipient_id, created_at desc);
 alter table public.notifications enable row level security;
-grant select, update on public.notifications to authenticated;
+grant select on public.notifications to authenticated;
+revoke update on public.notifications from authenticated;
+grant update (read_at) on public.notifications to authenticated;
 create policy "Members view their own notifications"
 on public.notifications for select to authenticated
 using (recipient_id = auth.uid());
