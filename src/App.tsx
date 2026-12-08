@@ -545,7 +545,7 @@ function App() {
                   : "Tap to view activity";
                 return <button type="button" className={"notification-item" + (item.read_at ? "" : " unread")} key={item.id} onClick={() => void openNotification(item)} aria-label={actorName + label}>
                   <div className="notification-icon"><Icon size={16}/></div>
-                  <div className="notification-copy"><strong>{actorName}</strong><span>{label}</span><p>{destination}</p><small>{relativeCommentTime(item.created_at)}</small></div>
+                  <div className="notification-copy"><strong>{actorName}</strong><span>{item.type === "system" && typeof item.metadata?.message === "string" ? item.metadata.message : label}</span><p>{destination}</p><small>{relativeCommentTime(item.created_at)}</small></div>
                   {!item.read_at && <span className="unread-dot" aria-label="Unread"/>}
                 </button>;
               })}</div>}
