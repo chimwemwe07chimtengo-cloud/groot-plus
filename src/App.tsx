@@ -146,6 +146,7 @@ function App() {
   const [showLiveSetup, setShowLiveSetup] = useState(false);
   const [profileTab, setProfileTab] = useState("Posts");
   const [selectedProfileId, setSelectedProfileId] = useState("horizon");
+  const [notificationProfile, setNotificationProfile] = useState<DemoAccount | null>(null);
   const [settingsTab, setSettingsTab] = useState("Account");
   const [jobDraft, setJobDraft] = useState({ title: "", company: "", location: "Blantyre", type: "Full-time", description: "" });
   const [postedJobs, setPostedJobs] = useState<typeof demoJobs>([]);
@@ -267,7 +268,7 @@ function App() {
 
   const account = signedInAccount || demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
   const unreadNotificationCount = notifications.filter(item => !item.read_at).length;
-  const profileAccount = selectedProfileId === account.id ? account : demoAccounts.find(item => item.id === selectedProfileId) || account;
+  const profileAccount = selectedProfileId === account.id ? account : notificationProfile?.id === selectedProfileId ? notificationProfile : demoAccounts.find(item => item.id === selectedProfileId) || account;
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
   const displayedPrice = annual ? Number((Number(suggestedPrice) * 10).toFixed(2)) : suggestedPrice;
@@ -310,8 +311,25 @@ function App() {
       return;
     }
     if (item.type === "follow") {
-      if (item.actor?.id) setSelectedProfileId(item.actor.id);
-      choose("Profile");
+      if (item.actor?.id && supabase) {
+        const { data: profile } = await supabase.from("profiles")
+          .select("id,username,display_name,bio")
+          .eq("id", item.actor.id)
+          .maybeSingle();
+        if (profile) {
+          const name = profile.display_name || profile.username || "Grootplus member";
+          setNotificationProfile({
+            id: profile.id, name, handle: "@" + (profile.username || "member"),
+            initials: name.trim().split(" ").filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase() || "G",
+            role: "Grootplus member", color: "blue", verification: "none",
+            bio: profile.bio || "", region: "Malawi"
+          });
+          setSelectedProfileId(profile.id);
+          choose("Profile");
+          return;
+        }
+      }
+      choose("People");
       return;
     }
     if (item.type === "system") {
