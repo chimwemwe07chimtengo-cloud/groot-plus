@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import MessagesPanel from "./components/MessagesPanel";
+import PeoplePanel from "./components/PeoplePanel";
 import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
@@ -242,7 +243,7 @@ function App() {
 
           {section === "Reels" && <div className="reels-feed">{videos.map((video,index) => <article className={"reel-card " + video.tone} key={video.title}><div className="reel-background-glow"/><div className="reel-top-label">Grootplus · Reels</div><div className="reel-center-play"><Play size={34} fill="currentColor"/></div><div className="reel-caption"><strong>{video.creator}</strong><span>{video.title}</span><p>Discover ideas, stories and creativity from the Grootplus community.</p><small>#{video.category.toLowerCase()} · Sample reel</small></div><div className="reel-actions"><button onClick={()=>setNotice("Likes will sync when the live community backend is connected.")}><Heart size={25}/><span>Like</span></button><button onClick={()=>setNotice("Comments will be available when the live backend is connected.")}><MessageCircle size={25}/><span>Comment</span></button><button onClick={()=>setNotice("Share link will be available for published videos.")}><ArrowUpRight size={25}/><span>Share</span></button><button onClick={()=>setNotice("Follow action will be available with live accounts.")}><Users size={25}/><span>Follow</span></button></div><span className="reel-counter">0{index+1} / 0{videos.length}</span></article>)}</div>}
 
-          {section === "People" && <><div className="section-intro"><div className="section-symbol"><Users/></div><div><strong>People make possibilities happen</strong><p>Fictional Groot-themed accounts for exploring follow interactions.</p></div></div><div className="people-list">{demoAccounts.map(person => <div className="person-row" key={person.id}><Avatar initials={person.initials} color={person.color}/><div><strong>{person.name}</strong><span>{person.role} · {person.region}</span></div><button className="outline-button compact" onClick={() => {setSelectedProfileId(person.id);setProfileTab("Posts");choose("Profile");}}>View profile</button><button className="outline-button compact" onClick={() => toggleFollow(person.handle)}>{followed.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</div></>}
+          {section === "People" && <PeoplePanel/>}
 
           {section === "Messages" && <MessagesPanel/>}
 
