@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 import MessagesPanel from "./components/MessagesPanel";
 import PostFeed from "./components/PostFeed";
 import NotificationsPanel from "./components/NotificationsPanel";
+import NotificationWatcher from "./components/NotificationWatcher";
 import {
   ArrowUpRight, BadgeCheck, Bell, Bookmark, BriefcaseBusiness, CalendarDays,
   Check, ChevronRight, Crown, Gift, Globe2, Home, Megaphone,
@@ -204,6 +205,7 @@ function App() {
 
   return (
     <div className={"app-shell" + (darkMode ? " dark-mode" : "")}>
+      <NotificationWatcher onUnreadChange={setUnreadNotifications}/>
       <header className="topbar"><div className="topbar-inner">
         <button className="mobile-menu icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open menu"><Menu size={21}/></button>
         <button className="brand" onClick={() => choose("Home")} aria-label="Grootplus home"><span className="brand-mark"><b>G</b><i>✦</i></span><span className="brand-name">Groot<span>plus</span></span></button>
