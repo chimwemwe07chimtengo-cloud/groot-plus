@@ -80,7 +80,7 @@ function App() {
   const [, setBoostedEvents] = useState<string[]>([]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
-  const [posts, setPosts] = useState(initialPosts);
+  const [posts] = useState(initialPosts);
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
