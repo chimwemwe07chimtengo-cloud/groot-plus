@@ -44,6 +44,16 @@ export default function PeoplePanel() {
     return () => { active = false; };
   }, [load]);
 
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    const channel = supabase.channel("grootplus-follows-" + userId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "follows", filter: "follower_id=eq." + userId }, () => {
+        void load(userId).catch(err => setError(err instanceof Error ? err.message : "Could not refresh follows."));
+      })
+      .subscribe();
+    return () => { void supabase?.removeChannel(channel); };
+  }, [userId, load]);
+
   async function toggleFollow(personId: string) {
     if (!supabase || !userId || busyId) return;
     setBusyId(personId); setError("");
