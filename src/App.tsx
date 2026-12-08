@@ -202,11 +202,12 @@ function App() {
       setNotificationsLoading(false);
       return;
     }
+    const client = supabase;
     let active = true;
     const memberId = signedInAccount.id;
     async function loadNotifications() {
       setNotificationsLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from("notifications")
         .select("id,type,post_id,comment_id,created_at,read_at,actor:profiles!notifications_actor_id_fkey(id,username,display_name,avatar_url)")
         .eq("recipient_id", memberId)
@@ -222,7 +223,7 @@ function App() {
       setNotificationsLoading(false);
     }
     void loadNotifications();
-    const channel = supabase
+    const channel = client
       .channel("member-notifications-" + memberId)
       .on("postgres_changes", {
         event: "*",
@@ -233,7 +234,7 @@ function App() {
       .subscribe();
     return () => {
       active = false;
-      void supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
   }, [signedInAccount?.id]);
 
