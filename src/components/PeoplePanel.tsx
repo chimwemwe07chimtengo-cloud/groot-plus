@@ -123,25 +123,6 @@ export default function PeoplePanel() {
     finally { setBusyId(""); }
   }
 
-  async function cancelRequest(profile: Profile) {
-    if (!supabase || !userId || busyId) return;
-    setBusyId(profile.id);
-    setError("");
-    setNotice("");
-    try {
-      const { error: cancelError } = await supabase.from("follow_requests")
-        .update({ status: "cancelled", updated_at: new Date().toISOString() })
-        .eq("requester_id", userId).eq("target_id", profile.id).eq("status", "pending");
-      if (cancelError) throw cancelError;
-      setPendingRequests((current) => current.filter((id) => id !== profile.id));
-      setNotice("Follow request cancelled.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not cancel the request.");
-    } finally {
-      setBusyId("");
-    }
-  }
-
   return <section className="settings-card" style={{ padding: 18 }}>
     <div className="card-title-row">
       <div><h2>Discover people</h2><p>Find real Grootplus members by name or username.</p></div>
@@ -158,7 +139,6 @@ export default function PeoplePanel() {
     <div className="people-list">
       {profiles.map((profile) => {
         const isFollowing = following.includes(profile.id);
-        const isRequested = pendingRequests.includes(profile.id);
         const isRequested = pendingRequests.includes(profile.id);
         const initials = (profile.display_name || profile.username || "G").trim().slice(0, 1).toUpperCase();
         return <div className="person-row" key={profile.id}>
