@@ -884,3 +884,15 @@ body{font-size:16px}
 .comment-compose button{border:0;border-radius:9px;padding:0 14px;background:#2864e8;color:white;font-weight:750}
 .comment-compose button:disabled{opacity:.5}
 .dark-mode .comment-compose input{background:#1a2940;border-color:#3b4d69;color:#edf3ff}
+
+
+/* Responsive real-member messaging layout */
+.messages-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:16px;min-height:420px}
+.messages-list,.messages-thread-panel{min-width:0}
+@media(max-width:760px){
+  .messages-layout{grid-template-columns:minmax(0,1fr);gap:12px;min-height:0}
+  .messages-list{max-height:230px;overflow-y:auto;border:1px solid var(--border,#e5e9f0);border-radius:12px;padding:10px}
+  .messages-thread-panel{min-height:390px}
+  .messages-thread-panel form{position:sticky;bottom:0;background:var(--surface,#fff)}
+}
+.dark-mode .messages-list{border-color:#34445e}
