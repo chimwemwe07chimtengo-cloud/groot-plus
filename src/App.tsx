@@ -14,6 +14,15 @@ type Section = "Home" | "Reels" | "People" | "Messages" | "Jobs" | "Communities"
 type DemoAccount = { id: string; name: string; handle: string; initials: string; role: string; color: string; bio: string; region: string; verification: "none" | "premium" | "business" };
 type Post = { id: number; dbId?: string; author: string; handle: string; initials: string; role: string; body: string; tag: string; likes: number; comments: number; color: string; mediaUrl?: string; mediaType?: "image" | "video"; featured?: boolean; verification?: "none" | "premium" | "business" };
 type GiftItem = { name: string; emoji: string; price: number };
+type LiveNotification = {
+  id: string;
+  type: "comment" | "reply";
+  post_id: string;
+  comment_id: string;
+  created_at: string;
+  read_at: string | null;
+  actor: { id: string; username: string | null; display_name: string; avatar_url: string | null } | null;
+};
 
 const demoAccounts: DemoAccount[] = [
   { id: "horizon", name: "Groot Horizon", handle: "@groothorizon", initials: "GH", role: "Creative founder", color: "blue", verification: "premium", bio: "Growing ideas into possibilities. Exploring technology, creativity and community.", region: "Malawi" },
@@ -95,6 +104,9 @@ function App() {
   const [followed, setFollowed] = useState<string[]>([]);
   const [joined, setJoined] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
+  const [notifications, setNotifications] = useState<LiveNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState("");
   const [openComments, setOpenComments] = useState<number | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ postId: number; recipient: string } | null>(null);
   const [giftHistory, setGiftHistory] = useState<string[]>([]);
@@ -184,7 +196,49 @@ function App() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (!supabase || !signedInAccount?.id) {
+      setNotifications([]);
+      setNotificationsLoading(false);
+      return;
+    }
+    let active = true;
+    const memberId = signedInAccount.id;
+    async function loadNotifications() {
+      setNotificationsLoading(true);
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id,type,post_id,comment_id,created_at,read_at,actor:profiles!notifications_actor_id_fkey(id,username,display_name,avatar_url)")
+        .eq("recipient_id", memberId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (!active) return;
+      if (error) {
+        setNotificationsError(error.message);
+      } else {
+        setNotifications(data as unknown as LiveNotification[] || []);
+        setNotificationsError("");
+      }
+      setNotificationsLoading(false);
+    }
+    void loadNotifications();
+    const channel = supabase
+      .channel("member-notifications-" + memberId)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "notifications",
+        filter: "recipient_id=eq." + memberId
+      }, () => { void loadNotifications(); })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [signedInAccount?.id]);
+
   const account = signedInAccount || demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
+  const unreadNotificationCount = notifications.filter(item => !item.read_at).length;
   const profileAccount = selectedProfileId === account.id ? account : demoAccounts.find(item => item.id === selectedProfileId) || account;
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
@@ -196,6 +250,66 @@ function App() {
   const savedPosts = posts.filter(post => saved.includes(post.id));
 
   function choose(next: Section) { setSection(next); setMobileMenu(false); setNotice(""); }
+
+  async function markAllNotificationsRead() {
+    if (!supabase || !signedInAccount || unreadNotificationCount === 0) return;
+    const readAt = new Date().toISOString();
+    const { error } = await supabase.from("notifications")
+      .update({ read_at: readAt })
+      .eq("recipient_id", signedInAccount.id)
+      .is("read_at", null);
+    if (error) {
+      setNotificationsError(error.message);
+      return;
+    }
+    setNotifications(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt }));
+  }
+
+  async function openNotification(item: LiveNotification) {
+    if (supabase && signedInAccount && !item.read_at) {
+      const readAt = new Date().toISOString();
+      const { error } = await supabase.from("notifications")
+        .update({ read_at: readAt })
+        .eq("id", item.id)
+        .eq("recipient_id", signedInAccount.id);
+      if (!error) {
+        setNotifications(current => current.map(row => row.id === item.id ? { ...row, read_at: readAt } : row));
+      }
+    }
+
+    let targetPost = posts.find(post => post.dbId === item.post_id);
+    if (!targetPost && supabase) {
+      const { data: row } = await supabase.from("posts")
+        .select("id,author_id,body,media_url,media_type,created_at")
+        .eq("id", item.post_id)
+        .maybeSingle();
+      if (row) {
+        const { data: author } = await supabase.from("profiles")
+          .select("username,display_name")
+          .eq("id", row.author_id)
+          .maybeSingle();
+        const name = author?.display_name || author?.username || "Grootplus member";
+        const createdId = Date.parse(row.created_at || "") || Date.now();
+        targetPost = {
+          id: createdId, dbId: row.id, author: name,
+          handle: "@" + (author?.username || "member"),
+          initials: name.trim().split(" ").filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase() || "G",
+          role: "Grootplus member", body: row.body || "", tag: "Community",
+          likes: 0, comments: 0, color: "blue",
+          mediaUrl: row.media_url || undefined, mediaType: row.media_type || undefined
+        };
+        setPosts(current => [targetPost!, ...current.filter(post => post.dbId !== row.id)]);
+      }
+    }
+    if (targetPost) {
+      setOpenComments(targetPost.id);
+      choose("Home");
+    } else {
+      choose("Home");
+      setNotice("This post is no longer available.");
+    }
+  }
+
   async function publish() {
     if (!draft.trim() && !postMedia) return;
     if (!supabase || !signedInAccount) {
@@ -295,7 +409,7 @@ function App() {
         <button className="brand" onClick={() => choose("Home")} aria-label="Grootplus home"><span className="brand-mark"><b>G</b><i>✦</i></span><span className="brand-name">Groot<span>plus</span></span></button>
         <div className={"searchbox" + (showSearch ? " search-open" : "")}>{showSearch ? <><Search size={18}/><input autoFocus value={query} onFocus={() => setShowSearchHistory(!query)} onChange={event => { setQuery(event.target.value); setShowSearchHistory(false); if (event.target.value) setSection("Home"); }} onKeyDown={event => { if (event.key === "Enter") recordSearch(); if (event.key === "Escape") { setShowSearch(false); setShowSearchHistory(false); setQuery(""); } }} placeholder="Search posts, people and ideas"/>{query && <button className="search-clear-inline" onClick={() => { setQuery(""); setShowSearchHistory(true); }} aria-label="Clear search"><X size={15}/></button>}<button className="search-close" onClick={() => { setShowSearch(false); setShowSearchHistory(false); }} aria-label="Close search"><X size={16}/></button>{showSearchHistory && searchHistory.length > 0 && <div className="search-history">{searchHistory.map((item,index)=><button key={item+index} onMouseDown={event => event.preventDefault()} onClick={() => recordSearch(item)}><Search size={13}/><span>{item}</span></button>)}</div>}</> : <button className="search-trigger" onClick={() => { setShowSearch(true); setShowSearchHistory(true); }} aria-label="Open search"><Search size={20}/></button>}</div>
         <div className="top-actions">
-          <button className="icon-button notification-button" onClick={() => choose("Notifications")} aria-label="Notifications"><Bell size={19}/></button>
+          <button className="icon-button notification-button" onClick={() => choose("Notifications")} aria-label={unreadNotificationCount ? "Notifications, " + unreadNotificationCount + " unread" : "Notifications"}><Bell size={19}/>{unreadNotificationCount > 0 && <span className="notification-badge">{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span>}</button>
           <button className="top-avatar-button" onClick={() => { setSelectedProfileId(activeAccountId); setProfileTab("Posts"); choose("Profile"); }} aria-label="Open your profile"><Avatar initials={account.initials} color={account.color}/></button>
         </div>
       </div></header>
@@ -305,10 +419,10 @@ function App() {
       <div className="layout">
         <aside className={"sidebar" + (mobileMenu ? " sidebar-open" : "")}><div className="sidebar-overlay-head"><strong>Grootplus menu</strong><button className="sidebar-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X size={22}/></button></div>
           <button className="sidebar-profile" onClick={() => choose("Profile")}><Avatar initials={account.initials} color={account.color}/><span className="sidebar-profile-copy"><strong>{account.name} <AccountTick level={account.verification}/></strong><small>{account.handle}{signedInAccount ? " · Member" : " · Preview account"}</small><small>{account.role}</small></span><ChevronRight size={16}/></button>
-          {navGroups.map(group => <div className="nav-group" key={group.title}><div className="sidebar-label">{group.title}</div><nav className="main-nav">{group.items.map(({ label, icon: Icon }) => <button key={label} className={section === label ? "nav-item active" : "nav-item"} onClick={() => choose(label)}><Icon size={18}/><span>{label}</span></button>)}</nav></div>)}
+          {navGroups.map(group => <div className="nav-group" key={group.title}><div className="sidebar-label">{group.title}</div><nav className="main-nav">{group.items.map(({ label, icon: Icon }) => <button key={label} className={section === label ? "nav-item active" : "nav-item"} onClick={() => choose(label)}><Icon size={18}/><span>{label}</span>{label === "Notifications" && unreadNotificationCount > 0 && <span className="nav-notification-badge">{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span>}</button>)}</nav></div>)}
           <div className="sidebar-divider"/>
           <button className="theme-toggle" onClick={() => setDarkMode(!darkMode)}><span className="theme-toggle-icon">{darkMode ? <Sun size={16}/> : <Moon size={16}/>}</span><span>{darkMode ? "Light mode" : "Dark mode"}</span><span className={"theme-switch" + (darkMode ? " on" : "")}><i/></span></button>
-          <button className="menu-logout" onClick={async () => { setMobileMenu(false); if (!supabase) { setNotice("Account services are unavailable. Please try again."); return; } const { error } = await supabase.auth.signOut(); if (error) setNotice("Could not log out: " + error.message); }}><LogOut size={17}/><span>Log out</span></button>
+          <button className="menu-logout" onClick={async () => { setMobileMenu(false); if (!supabase) { setNotice("Account services are unavailable. Please try again."); return; } const { error } = await supabase.auth.signOut(); if (error) setNotice("Could not log out: " + error.message); else { setSignedInAccount(null); setNotifications([]); setSelectedProfileId("horizon"); setActiveAccountId("horizon"); } }}><LogOut size={17}/><span>Log out</span></button>
           <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Crown size={17}/></div><strong>Support the people you follow.</strong><p>Subscribe, send gifts and help good ideas grow.</p><button onClick={() => choose("Monetisation")}>Explore earning tools <ArrowUpRight size={14}/></button></div><div className="sidebar-foot">About · Community guidelines · Privacy<br/>© 2026 Grootplus</div></div>
         </aside>
 
@@ -344,7 +458,22 @@ function App() {
 
           {section === "Saved" && <div className="post-list">{savedPosts.length ? savedPosts.map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>) : <div className="empty-state"><Bookmark/><strong>No saved posts yet</strong><p>Save something from Home to find it here.</p></div>}</div>}
 
-          {section === "Notifications" && <div className="notification-list">{["Groot Sprout appreciated your idea","Groot Branch posted in the Builders Network","A new demo video is ready to explore"].map((item,index) => <div className="notification-item" key={item}><div className="notification-icon"><Bell size={16}/></div><div><strong>{item}</strong><p>Sample notification · No live account activity.</p><small>{index + 1}h ago</small></div></div>)}</div>}
+          {section === "Notifications" && <section className="notification-panel">
+            <div className="notification-toolbar"><span>{unreadNotificationCount ? unreadNotificationCount + " unread" : "You're all caught up"}</span><button type="button" disabled={!unreadNotificationCount || !signedInAccount} onClick={() => void markAllNotificationsRead()}>Mark all as read</button></div>
+            {!signedInAccount ? <div className="empty-state"><Bell/><strong>Sign in to see your notifications</strong><p>Comment and reply activity for your account will appear here.</p></div>
+              : notificationsLoading && notifications.length === 0 ? <div className="empty-state"><strong>Loading notifications…</strong></div>
+              : notificationsError ? <div className="notification-error" role="alert">Notifications could not be loaded: {notificationsError}</div>
+              : notifications.length === 0 ? <div className="empty-state"><Bell/><strong>No notifications yet</strong><p>When someone comments on your post or replies to your comment, you'll see it here.</p></div>
+              : <div className="notification-list">{notifications.map(item => {
+                const actorName = item.actor?.display_name || item.actor?.username || "A Grootplus member";
+                const isReply = item.type === "reply";
+                return <button type="button" className={"notification-item" + (item.read_at ? "" : " unread")} key={item.id} onClick={() => void openNotification(item)} aria-label={actorName + (isReply ? " replied to your comment" : " commented on your post")}>
+                  <div className="notification-icon">{isReply ? <Reply size={16}/> : <MessageCircle size={16}/>}</div>
+                  <div className="notification-copy"><strong>{actorName}</strong><span>{isReply ? " replied to your comment" : " commented on your post"}</span><p>Tap to open the conversation</p><small>{relativeCommentTime(item.created_at)}</small></div>
+                  {!item.read_at && <span className="unread-dot" aria-label="Unread"/>}
+                </button>;
+              })}</div>}
+          </section>}
 
           {section === "Profile" && <><div className="profile-hero"><div className="profile-cover large-cover"/><div className="profile-hero-main"><Avatar initials={profileAccount.initials} color={profileAccount.color}/><div className="profile-identity"><h2>{profileAccount.name} <AccountTick level={profileAccount.verification}/></h2><span>{profileAccount.handle} </span><p>{profileAccount.bio}</p></div>{profileAccount.id === activeAccountId ? <button className="outline-button compact" onClick={() => choose("Settings")}>Edit profile</button> : <button className="outline-button compact" onClick={() => toggleFollow(profileAccount.handle)}>{followed.includes(profileAccount.handle) ? "Following" : "Follow"}</button>}</div><div className="profile-stat-row"><div><strong>{posts.filter(post => post.handle === profileAccount.handle).length}</strong><span>Posts</span></div><div><strong>{followed.length}</strong><span>Following</span></div><div><strong>{subscriptions.length}</strong><span>Subscriptions</span></div></div></div><div className="profile-tabs">{["Posts","About","Subscriptions"].map(tab => <button className={profileTab === tab ? "selected" : ""} key={tab} onClick={() => setProfileTab(tab)}>{tab}</button>)}</div>{profileTab === "Posts" ? posts.filter(post => post.handle === profileAccount.handle).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={profileAccount.id === activeAccountId} boostPost={boostPost} boostedPosts={boostedPosts}/>) : <div className="settings-card"><h3>{profileTab === "About" ? "About this demo profile" : "Creator subscriptions"}</h3><p>{profileTab === "About" ? profileAccount.bio + " This profile is fictional and exists for product testing." : "This demo account can preview subscription settings in Monetisation. No real memberships or payments are active."}</p><button className="primary-button" onClick={() => choose("Monetisation")}>Manage monetisation <ArrowUpRight size={14}/></button></div>}</>}
 
@@ -411,7 +540,7 @@ function App() {
         </main>
       </div>
 
-      <nav className="mobile-dock">{[{label:"Home" as Section,icon:Home},{label:"Reels" as Section,icon:Clapperboard},{label:"People" as Section,icon:Users},{label:"Messages" as Section,icon:MessageCircle},{label:"Notifications" as Section,icon:Bell}].map(({label,icon:Icon}) => <button key={label} className={section === label ? "dock-active" : ""} onClick={() => choose(label)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+      <nav className="mobile-dock">{[{label:"Home" as Section,icon:Home},{label:"Reels" as Section,icon:Clapperboard},{label:"People" as Section,icon:Users},{label:"Messages" as Section,icon:MessageCircle},{label:"Notifications" as Section,icon:Bell}].map(({label,icon:Icon}) => <button key={label} className={section === label ? "dock-active" : ""} onClick={() => choose(label)}><span className="dock-icon-wrap"><Icon size={19}/>{label === "Notifications" && unreadNotificationCount > 0 && <i className="dock-notification-badge">{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</i>}</span><span>{label}</span></button>)}</nav>
 
       {activeStory && <div className="story-viewer-backdrop" onClick={() => setActiveStory(null)}><section className={"story-viewer story-viewer-" + activeStory.color} onClick={event => event.stopPropagation()}><div className="story-viewer-progress"><i/></div><div className="story-viewer-head"><Avatar initials={activeStory.initials} color={activeStory.color} small/><strong>{activeStory.name}</strong><span>Demo story · 2h</span><button onClick={() => setActiveStory(null)} aria-label="Close story"><X size={20}/></button></div><div className="story-viewer-content"><strong>{activeStory.name}</strong><p>{activeStory.bio}</p><small>Sample story · Stories are preview-only</small></div></section></div>}
       {showStoryComposer && <div className="modal-backdrop" onClick={() => setShowStoryComposer(false)}><section className="story-compose-modal" onClick={event => event.stopPropagation()}><div className="card-title-row"><div><h2>Add to your story</h2><p>Share a short text update · demo only</p></div><button className="icon-button" onClick={() => setShowStoryComposer(false)} aria-label="Close"><X size={18}/></button></div><textarea value={storyDraft} onChange={event => setStoryDraft(event.target.value)} placeholder="What would you like people to see?" rows={4}/><button className="primary-button" disabled={!storyDraft.trim()} onClick={() => {setOwnStory(storyDraft.trim());setStoryDraft("");setShowStoryComposer(false);setNotice("Your story was added to this browser preview only. It is not visible to other accounts.");}}>Share story</button></section></div>}
