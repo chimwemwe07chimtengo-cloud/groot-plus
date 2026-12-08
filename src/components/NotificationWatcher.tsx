@@ -1,10 +1,11 @@
 import { useEffect } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 
 export default function NotificationWatcher({ onUnreadChange }: { onUnreadChange: (count: number) => void }) {
   useEffect(() => {
     if (!supabase) return;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let channel: RealtimeChannel | null = null;
     let active = true;
     async function watch(userId: string | null) {
       if (channel) { await supabase?.removeChannel(channel); channel = null; }
