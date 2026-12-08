@@ -83,7 +83,6 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [posts] = useState(initialPosts);
-  const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
