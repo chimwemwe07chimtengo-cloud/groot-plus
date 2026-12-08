@@ -258,8 +258,6 @@ function App() {
 
           {section === "Home" && <>
             <section className="stories-section" aria-label="Stories"><div className="stories-heading"><strong>Stories</strong><span>Share a moment · 24 hours</span></div><div className="stories-row"><button className="story-item add-story" onClick={() => setShowStoryComposer(true)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/><i>+</i></span><span>Your story</span></button>{suggestedPeople.map(person => <button className="story-item" key={person.id} onClick={() => setActiveStory(person)}><span className="story-ring story-blue"><Avatar initials={person.initials} color={person.color}/></span><span>{person.name.replace("Groot ","")}</span></button>)}{ownStory && <button className="story-item" onClick={() => setNotice(ownStory)}><span className="story-ring own-story-ring"><Avatar initials={account.initials} color={account.color}/></span><span>Your update</span></button>}</div></section>
-</div>
-            
             <section className="composer-card"><div className="composer-top"><Avatar initials={account.initials} color={account.color}/><textarea id="composer" value={draft} onChange={event => setDraft(event.target.value)} placeholder="What would you like to share with your community?" rows={2}/></div>{postMedia && <div className="post-media-preview">{postMedia.type === "image" ? <img src={postMedia.url} alt="Selected post media preview"/> : <video src={postMedia.url} controls/>}<button onClick={() => { URL.revokeObjectURL(postMedia.url); setPostMedia(null); }} aria-label="Remove attachment"><X size={15}/></button><small>{postMedia.name} · Preview only</small></div>}<div className="composer-bottom"><div className="composer-tools"><label className="composer-attach"><ImageIcon size={17}/><span>Photo / video</span><input type="file" accept="image/*,video/*" onChange={event => addPostMedia(event.target.files?.[0])}/></label><span><Globe2 size={14}/> Only visible in this preview</span></div><button className="primary-button" onClick={publish} disabled={!draft.trim() && !postMedia}><Send size={15}/> Publish</button></div></section>
 
             <div className="home-stream">
@@ -322,7 +320,7 @@ function App() {
                   <h2>{settingsTab} settings</h2>
                   <p>
                     {settingsTab === "Account"
-                      ? "{signedInAccount ? "Your Grootplus account is connected. Your profile details are loaded from your signed-in account." : "You are exploring with a fictional preview account. Sign in to use your own Grootplus identity."}"
+                      ? {signedInAccount ? "Your Grootplus account is connected. Your profile details are loaded from your signed-in account." : "You are exploring with a fictional preview account. Sign in to use your own Grootplus identity."}
                       : settingsTab === "Privacy"
                         ? "Privacy, blocking and reporting controls must be completed before real member accounts launch."
                         : "Choose your appearance for this browser."}
