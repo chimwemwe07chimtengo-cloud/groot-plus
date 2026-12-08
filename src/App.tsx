@@ -129,6 +129,7 @@ function App() {
   const [openComments, setOpenComments] = useState<number | null>(null);
   const [focusCommentId, setFocusCommentId] = useState<string | null>(null);
   const [focusPostId, setFocusPostId] = useState<string | null>(null);
+  const [notificationFocusVersion, setNotificationFocusVersion] = useState(0);
   const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
   const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ postId: number; recipient: string } | null>(null);
@@ -343,8 +344,11 @@ function App() {
     const metadataCommentId = typeof item.metadata?.comment_id === "string"
       ? item.metadata.comment_id
       : null;
+    const metadataPostId = typeof item.metadata?.post_id === "string"
+      ? item.metadata.post_id
+      : null;
     const destinationCommentId = item.comment_id || metadataCommentId;
-    let destinationPostId = item.post_id;
+    let destinationPostId = item.post_id || metadataPostId;
 
     if (!destinationPostId && destinationCommentId && supabase) {
       const { data: relatedComment } = await supabase.from("comments")
@@ -385,8 +389,9 @@ function App() {
     }
     if (targetPost) {
       const shouldOpenComments = Boolean(destinationCommentId) || item.type === "comment" || item.type === "reply" || item.type === "mention" || item.type === "comment_like";
-      setFocusCommentId(destinationCommentId);
+      setFocusCommentId(shouldOpenComments ? destinationCommentId : null);
       setFocusPostId(item.type === "post_like" ? destinationPostId : null);
+      setNotificationFocusVersion(version => version + 1);
       setOpenComments(shouldOpenComments ? targetPost.id : null);
       choose("Home");
     } else {
@@ -519,11 +524,11 @@ function App() {
             <section className="composer-card"><div className="composer-top"><Avatar initials={account.initials} color={account.color}/><textarea id="composer" value={draft} onChange={event => setDraft(event.target.value)} placeholder="What would you like to share with your community?" rows={2}/></div>{postMedia && <div className="post-media-preview">{postMedia.type === "image" ? <img src={postMedia.url} alt="Selected post media preview"/> : <video src={postMedia.url} controls/>}<button onClick={() => { URL.revokeObjectURL(postMedia.url); setPostMedia(null); }} aria-label="Remove attachment"><X size={15}/></button><small>{postMedia.name} · Preview only</small></div>}<div className="composer-bottom"><div className="composer-tools"><label className="composer-attach"><ImageIcon size={17}/><span>Photo / video</span><input type="file" accept="image/*,video/*" onChange={event => addPostMedia(event.target.files?.[0])}/></label><span><Globe2 size={14}/> Only visible in this preview</span></div><button className="primary-button" onClick={publish} disabled={!draft.trim() && !postMedia}><Send size={15}/> Publish</button></div></section>
 
             <div className="home-stream">
-              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
+              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} focusVersion={notificationFocusVersion} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
               {!feedLoading && signedInAccount && posts.length === 0 && <div className="empty-state"><Users/><strong>Your feed is ready</strong><p>Posts from real Grootplus members will appear here as people start sharing.</p></div>}
               <div className="stream-label">REELS <span>Short-form reels</span></div><div className="video-row">{videos.slice(0,2).map(video => <article className="video-card" key={video.title}><div className={"video-art " + video.tone}><Play size={22} fill="currentColor"/><span>{video.duration}</span></div><strong>{video.title}</strong><small>{video.creator} · {video.category}</small><em>Demo video preview</em></article>)}</div>
               <div className="stream-label">PEOPLE TO FOLLOW <span>Discover creators</span></div><div className="suggested-people">{suggestedPeople.slice(0,2).map(person => <div className="person-row" key={person.id}><Avatar initials={person.initials} color={person.color}/><div><strong>{person.name} <AccountTick level={person.verification}/></strong><span>{person.role}</span></div><button className="outline-button compact" onClick={() => toggleFollow(person.handle)}>{followed.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</div>
-              {filteredPosts.slice(3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
+              {filteredPosts.slice(3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} focusVersion={notificationFocusVersion} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
             </div>
           </>}
 
@@ -541,7 +546,7 @@ function App() {
 
           {section === "Opportunities" && <div className="listing-list">{["Groot Innovation Challenge","Groot Community Volunteer","Groot Creator Showcase"].map(name => <article className="opportunity-listing" key={name}><div className="opportunity-icon"><BriefcaseBusiness size={19}/></div><div className="listing-main"><span className="listing-kicker">Sample opportunity</span><h3>{name}</h3><p>Illustrative listing. Verify real opportunities independently before applying.</p></div><button className="outline-button compact" onClick={() => setNotice("This is a fictional demo opportunity.")}>Details</button></article>)}</div>}
 
-          {section === "Saved" && <div className="post-list">{savedPosts.length ? savedPosts.map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>) : <div className="empty-state"><Bookmark/><strong>No saved posts yet</strong><p>Save something from Home to find it here.</p></div>}</div>}
+          {section === "Saved" && <div className="post-list">{savedPosts.length ? savedPosts.map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} focusVersion={notificationFocusVersion} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>) : <div className="empty-state"><Bookmark/><strong>No saved posts yet</strong><p>Save something from Home to find it here.</p></div>}</div>}
 
           {section === "Notifications" && <section className="notification-panel">
             <div className="notification-toolbar"><span>{unreadNotificationCount ? unreadNotificationCount + " unread" : "You're all caught up"}</span><button type="button" disabled={!unreadNotificationCount || !signedInAccount} onClick={() => void markAllNotificationsRead()}>Mark all as read</button></div>
@@ -569,7 +574,7 @@ function App() {
               })}</div>}
           </section>}
 
-          {section === "Profile" && <><div className="profile-hero"><div className="profile-cover large-cover"/><div className="profile-hero-main"><Avatar initials={profileAccount.initials} color={profileAccount.color}/><div className="profile-identity"><h2>{profileAccount.name} <AccountTick level={profileAccount.verification}/></h2><span>{profileAccount.handle} </span><p>{profileAccount.bio}</p></div>{profileAccount.id === activeAccountId ? <button className="outline-button compact" onClick={() => choose("Settings")}>Edit profile</button> : <button className="outline-button compact" onClick={() => toggleFollow(profileAccount.handle)}>{followed.includes(profileAccount.handle) ? "Following" : "Follow"}</button>}</div><div className="profile-stat-row"><div><strong>{posts.filter(post => post.handle === profileAccount.handle).length}</strong><span>Posts</span></div><div><strong>{followed.length}</strong><span>Following</span></div><div><strong>{subscriptions.length}</strong><span>Subscriptions</span></div></div></div><div className="profile-tabs">{["Posts","About","Subscriptions"].map(tab => <button className={profileTab === tab ? "selected" : ""} key={tab} onClick={() => setProfileTab(tab)}>{tab}</button>)}</div>{profileTab === "Posts" ? posts.filter(post => post.handle === profileAccount.handle).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={profileAccount.id === activeAccountId} boostPost={boostPost} boostedPosts={boostedPosts}/>) : <div className="settings-card"><h3>{profileTab === "About" ? "About this demo profile" : "Creator subscriptions"}</h3><p>{profileTab === "About" ? profileAccount.bio + " This profile is fictional and exists for product testing." : "This demo account can preview subscription settings in Monetisation. No real memberships or payments are active."}</p><button className="primary-button" onClick={() => choose("Monetisation")}>Manage monetisation <ArrowUpRight size={14}/></button></div>}</>}
+          {section === "Profile" && <><div className="profile-hero"><div className="profile-cover large-cover"/><div className="profile-hero-main"><Avatar initials={profileAccount.initials} color={profileAccount.color}/><div className="profile-identity"><h2>{profileAccount.name} <AccountTick level={profileAccount.verification}/></h2><span>{profileAccount.handle} </span><p>{profileAccount.bio}</p></div>{profileAccount.id === activeAccountId ? <button className="outline-button compact" onClick={() => choose("Settings")}>Edit profile</button> : <button className="outline-button compact" onClick={() => toggleFollow(profileAccount.handle)}>{followed.includes(profileAccount.handle) ? "Following" : "Follow"}</button>}</div><div className="profile-stat-row"><div><strong>{posts.filter(post => post.handle === profileAccount.handle).length}</strong><span>Posts</span></div><div><strong>{followed.length}</strong><span>Following</span></div><div><strong>{subscriptions.length}</strong><span>Subscriptions</span></div></div></div><div className="profile-tabs">{["Posts","About","Subscriptions"].map(tab => <button className={profileTab === tab ? "selected" : ""} key={tab} onClick={() => setProfileTab(tab)}>{tab}</button>)}</div>{profileTab === "Posts" ? posts.filter(post => post.handle === profileAccount.handle).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} focusVersion={notificationFocusVersion} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={profileAccount.id === activeAccountId} boostPost={boostPost} boostedPosts={boostedPosts}/>) : <div className="settings-card"><h3>{profileTab === "About" ? "About this demo profile" : "Creator subscriptions"}</h3><p>{profileTab === "About" ? profileAccount.bio + " This profile is fictional and exists for product testing." : "This demo account can preview subscription settings in Monetisation. No real memberships or payments are active."}</p><button className="primary-button" onClick={() => choose("Monetisation")}>Manage monetisation <ArrowUpRight size={14}/></button></div>}</>}
 
           {section === "Monetisation" && <div className="monetisation-page">
             <div className="preview-disclaimer"><strong><Sparkles size={14}/> Monetisation preview</strong><p>Grootplus is designed for creators in multiple countries. All balances, prices, gifts, subscriptions and boosts below are simulations; no payments or payouts are active.</p></div>
@@ -670,11 +675,11 @@ type LiveComment = {
   comment_likes: { user_id: string }[];
 };
 
-function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, focusCommentId, focusPostId, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
+function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, focusCommentId, focusPostId, focusVersion, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
   post: Post; liked: number[]; setLiked: (value: number[] | ((current: number[]) => number[])) => void;
   saved: number[]; setSaved: (value: number[] | ((current: number[]) => number[])) => void;
   openComments: number | null; setOpenComments: (value: number | null) => void;
-  focusCommentId: string | null; focusPostId: string | null;
+  focusCommentId: string | null; focusPostId: string | null; focusVersion: number;
   setGiftTarget: (value: { postId: number; recipient: string } | null) => void; setNotice: (value: string) => void;
   isOwn: boolean; boostPost: (id: number) => void; boostedPosts: number[];
 }) {
@@ -710,7 +715,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     const target = comments.find(comment => comment.id === focusCommentId);
     if (!target) return;
     document.getElementById("notification-comment-" + focusCommentId)?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [focusCommentId, openComments, post.id, comments]);
+  }, [focusCommentId, focusVersion, openComments, post.id, comments]);
 
   useEffect(() => {
     let active = true;
@@ -820,7 +825,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
   useEffect(() => {
     if (focusPostId !== post.dbId) return;
     document.getElementById("notification-post-" + post.dbId)?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [focusPostId, post.dbId]);
+  }, [focusPostId, focusVersion, post.dbId]);
 
   return <article id={post.dbId ? "notification-post-" + post.dbId : undefined} className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")} style={focusPostId === post.dbId ? { outline: "2px solid rgba(47,128,237,.5)", borderRadius: 16, boxShadow: "0 0 0 5px rgba(47,128,237,.10)" } : undefined}>
     <div className="post-header">
