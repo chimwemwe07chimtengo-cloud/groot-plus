@@ -872,3 +872,31 @@ body{font-size:16px}
 .mobile-dock button.dock-active{color:#2864e8}
 .dark-mode .mobile-dock button{color:#a8b5c9}
 .dark-mode .mobile-dock button.dock-active{color:#78a3ff}
+
+
+/* Preview-inspired comment presentation only */
+.comment-preview-modern{border-top:1px solid #edf0f5;margin-top:12px;padding-top:13px;display:grid;gap:12px}
+.comment-heading{display:flex;align-items:center;gap:8px}
+.comment-heading strong{font-size:12px;color:#273752}
+.comment-heading span{font-size:9px;color:#98a3b3}
+.comment-preview-modern .comment-row{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.comment-preview-modern .comment-main{min-width:0;flex:1}
+.comment-preview-modern .comment-bubble{display:inline-block;max-width:100%;padding:9px 12px;border-radius:13px;background:#f2f5fa;color:#26364f}
+.comment-preview-modern .comment-bubble strong{display:block;font-size:12px;color:#182944;margin-bottom:3px}
+.comment-preview-modern .comment-bubble p{font-size:13px;line-height:1.5;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.comment-preview-modern .comment-meta{display:flex;align-items:center;gap:14px;padding:5px 10px;color:#687891}
+.comment-preview-modern .comment-meta button{border:0;background:none;padding:0;color:#64748b;font-size:11px;font-weight:700}
+.comment-preview-modern .comment-meta .comment-time{font-size:11px;font-weight:600;color:#8793a6}
+.comment-preview-modern .comment-heart{display:grid;place-items:center;border:0;background:transparent;color:#8a97aa;padding:5px 3px}
+.comment-preview-modern .comment-composer{display:flex;align-items:center;gap:8px;border:1px solid #e4eaf3;border-radius:24px;padding:5px 7px 5px 13px;margin-top:3px}
+.comment-preview-modern .comment-composer input{min-width:0;flex:1;border:0;outline:0;background:transparent;padding:7px 0;color:#26364f;font-size:13px}
+.comment-preview-modern .comment-composer button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:#2864e8;color:#fff}
+.comment-preview-modern .comment-composer button:disabled{opacity:.4}
+.dark-mode .comment-preview-modern{border-color:#29364b}
+.dark-mode .comment-preview-modern .comment-bubble{background:#24344d;color:#e4ebf7}
+.dark-mode .comment-preview-modern .comment-bubble strong{color:#f3f6fc}
+.dark-mode .comment-preview-modern .comment-meta button,.dark-mode .comment-preview-modern .comment-heart{color:#aab8cd}
+.dark-mode .comment-preview-modern .comment-meta .comment-time{color:#9cacc2}
+.dark-mode .comment-preview-modern .comment-composer{border-color:#34455e}
+.dark-mode .comment-preview-modern .comment-composer input{color:#e4ebf7}
+@media(max-width:680px){.comment-preview-modern .comment-row{gap:7px}.comment-preview-modern .comment-bubble p{font-size:12px}.comment-preview-modern .comment-meta{gap:11px}}
