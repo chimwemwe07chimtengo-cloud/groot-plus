@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import MessagesPanel from "./components/MessagesPanel";
 import PeoplePanel from "./components/PeoplePanel";
@@ -77,7 +77,8 @@ function Avatar({ initials, color = "blue", small = false }: { initials: string;
 
 function App() {
   const [section, setSection] = useState<Section>("Home");
-  const [activeAccountId] = useState("horizon");
+  const [activeAccountId, setActiveAccountId] = useState("horizon");
+  const [signedInAccount, setSignedInAccount] = useState<DemoAccount | null>(null);
   const [, setBoostedEvents] = useState<string[]>([]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
@@ -123,8 +124,35 @@ function App() {
   const [showStoryComposer, setShowStoryComposer] = useState(false);
   const [ownStory, setOwnStory] = useState("");
 
-  const account = demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
-  const profileAccount = demoAccounts.find(item => item.id === selectedProfileId) || account;
+  useEffect(() => {
+    let active = true;
+    async function loadSignedInProfile() {
+      if (!supabase) return;
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user || !active) return;
+      const user = authData.user;
+      const { data: profile } = await supabase.from("profiles")
+        .select("id,username,display_name,bio,avatar_url")
+        .eq("id", user.id).maybeSingle();
+      if (!active) return;
+      const displayName = profile?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Grootplus member";
+      const username = profile?.username || user.email?.split("@")[0] || "member";
+      const initials = displayName.trim().split(" ").filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase() || "G";
+      const member: DemoAccount = {
+        id: user.id, name: displayName, handle: "@" + username, initials,
+        role: "Grootplus member", color: "blue", verification: "none",
+        bio: profile?.bio || "", region: "Malawi"
+      };
+      setSignedInAccount(member);
+      setActiveAccountId(user.id);
+      setSelectedProfileId(user.id);
+    }
+    void loadSignedInProfile();
+    return () => { active = false; };
+  }, []);
+
+  const account = signedInAccount || demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
+  const profileAccount = selectedProfileId === account.id ? account : demoAccounts.find(item => item.id === selectedProfileId) || account;
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
   const displayedPrice = annual ? Number((Number(suggestedPrice) * 10).toFixed(2)) : suggestedPrice;
@@ -137,10 +165,10 @@ function App() {
   function choose(next: Section) { setSection(next); setMobileMenu(false); setNotice(""); }
   function publish() {
     if (!draft.trim() && !postMedia) return;
-    setPosts(current => [{ id: Date.now(), author: account.name, handle: account.handle, initials: account.initials, role: account.role + " · Demo account", verification: account.verification, body: draft.trim(), tag: "Community", likes: 0, comments: 0, color: account.color, mediaUrl: postMedia?.url, mediaType: postMedia?.type }, ...current]);
+    setPosts(current => [{ id: Date.now(), author: account.name, handle: account.handle, initials: account.initials, role: account.role, verification: account.verification, body: draft.trim(), tag: "Community", likes: 0, comments: 0, color: account.color, mediaUrl: postMedia?.url, mediaType: postMedia?.type }, ...current]);
     setDraft("");
     setPostMedia(null);
-    setNotice("Post preview added in this browser only. Media is not uploaded or shared with other accounts yet.");
+    setNotice("Post added to this session. Publishing and media storage are being connected to your Grootplus account.");
   }
   function recordSearch(value = query) {
     const term = value.trim();
