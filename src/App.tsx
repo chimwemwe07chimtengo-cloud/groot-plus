@@ -338,16 +338,32 @@ function App() {
       return;
     }
 
-    if (!item.post_id) {
+    // Some older comment notifications may have comment_id but no post_id.
+    // Resolve the parent post from the comment before declaring the destination unavailable.
+    const metadataCommentId = typeof item.metadata?.comment_id === "string"
+      ? item.metadata.comment_id
+      : null;
+    const destinationCommentId = item.comment_id || metadataCommentId;
+    let destinationPostId = item.post_id;
+
+    if (!destinationPostId && destinationCommentId && supabase) {
+      const { data: relatedComment } = await supabase.from("comments")
+        .select("id,post_id")
+        .eq("id", destinationCommentId)
+        .maybeSingle();
+      destinationPostId = relatedComment?.post_id || null;
+    }
+
+    if (!destinationPostId) {
       setNotice("This activity destination is no longer available.");
       return;
     }
 
-    let targetPost = posts.find(post => post.dbId === item.post_id);
+    let targetPost = posts.find(post => post.dbId === destinationPostId);
     if (!targetPost && supabase) {
       const { data: row } = await supabase.from("posts")
         .select("id,author_id,body,media_url,media_type,created_at")
-        .eq("id", item.post_id)
+        .eq("id", destinationPostId)
         .maybeSingle();
       if (row) {
         const { data: author } = await supabase.from("profiles")
@@ -368,9 +384,9 @@ function App() {
       }
     }
     if (targetPost) {
-      const shouldOpenComments = Boolean(item.comment_id) || item.type === "comment" || item.type === "reply" || item.type === "mention" || item.type === "comment_like";
-      setFocusCommentId(item.comment_id || null);
-      setFocusPostId(item.type === "post_like" ? item.post_id : null);
+      const shouldOpenComments = Boolean(destinationCommentId) || item.type === "comment" || item.type === "reply" || item.type === "mention" || item.type === "comment_like";
+      setFocusCommentId(destinationCommentId);
+      setFocusPostId(item.type === "post_like" ? destinationPostId : null);
       setOpenComments(shouldOpenComments ? targetPost.id : null);
       choose("Home");
     } else {
