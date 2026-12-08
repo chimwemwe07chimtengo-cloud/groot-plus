@@ -47,14 +47,15 @@ export default function PeoplePanel() {
 
   useEffect(() => {
     let active = true;
-    if (!supabase || !userId) return;
+    const client = supabase;
+    if (!client || !userId) return;
     const query = term.trim();
     if (!query) { setProfiles([]); return; }
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setError("");
       const safe = query.replace(/[,%()]/g, " ").trim();
-      const { data, error: queryError } = await supabase
+      const { data, error: queryError } = await client
         .from("profiles")
         .select("id,username,display_name,bio,avatar_url,is_private")
         .neq("id", userId)
