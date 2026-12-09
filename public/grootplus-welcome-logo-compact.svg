@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="450" viewBox="0 0 640 450" role="img" aria-label="Grootplus">
+  <g transform="translate(0 -26)">
+    <path d="M320 78c-91 0-164 72-164 164s73 164 164 164c72 0 132-45 154-108h-75c-17 26-46 42-79 42-55 0-99-44-99-98s44-99 99-99c29 0 54 12 72 32l49-49c-30-31-73-48-121-48z" fill="#0866FF"/>
+    <path d="M356 93c-4-34-22-58-49-74 1 32 14 56 49 74z" fill="#24B34B"/>
+    <path d="M363 91c11-37 37-58 72-64-10 34-32 56-72 64z" fill="#28B84D"/>
+    <path d="M357 97c-2-23 5-43 18-62" fill="none" stroke="#168A3B" stroke-width="8" stroke-linecap="round"/>
+    <rect x="386" y="205" width="128" height="128" rx="19" fill="#0874F9"/>
+    <path d="M450 231v76M412 269h76" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+  </g>
+  <text x="320" y="430" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="800" letter-spacing="-5" fill="#111827">Groot<tspan fill="#0874F9">plus</tspan></text>
+</svg>

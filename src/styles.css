@@ -980,3 +980,97 @@ body{font-size:16px}
 .dark-mode .comment-composer input{color:#e4ebf7}
 .dark-mode .comment-edit-box textarea{background:#1a2940;border-color:#3b4d69;color:#edf3ff}
 @media(max-width:680px){.comment-row{gap:7px}.reply-row{margin-left:23px}.comment-bubble p{font-size:12px}.comment-meta{gap:11px}.reply-link{margin-left:32px}}
+
+/* Live notifications */
+.notification-button{position:relative}
+.notification-badge{position:absolute;top:1px;right:0;min-width:16px;height:16px;padding:0 4px;border:2px solid #fff;border-radius:999px;background:#e04470;color:#fff;font-size:8px;font-weight:800;line-height:12px;text-align:center}
+.nav-item{position:relative}
+.nav-notification-badge{margin-left:auto;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#e04470;color:#fff;font-size:9px;font-weight:800;line-height:17px;text-align:center}
+.notification-panel{display:grid;gap:10px}
+.notification-toolbar button:disabled{opacity:.4;cursor:default}
+.notification-item{width:100%;text-align:left;cursor:pointer;font:inherit}
+.notification-item.unread{background:#f7faff;border-color:#dce8ff}
+.notification-item:hover{border-color:#cbd9ef}
+.notification-copy{display:grid;gap:3px;min-width:0}
+.notification-copy strong{display:inline;color:#26364f;font-size:11px}
+.notification-copy span{color:#596a83;font-size:10px}
+.notification-copy p{margin:2px 0 0}
+.notification-copy small{font-size:9px;color:#8795a9}
+.notification-error{padding:14px;border:1px solid #f0caca;border-radius:10px;background:#fff7f7;color:#a33b3b;font-size:12px;overflow-wrap:anywhere}
+.dock-icon-wrap{position:relative;display:inline-flex}
+.dock-notification-badge{position:absolute;top:-7px;right:-11px;min-width:15px;height:15px;padding:0 3px;border:2px solid #fff;border-radius:999px;background:#e04470;color:#fff;font-size:8px;font-style:normal;font-weight:800;line-height:11px;text-align:center}
+.dark-mode .notification-item.unread{background:#1b2b43;border-color:#3d5a83}
+.dark-mode .notification-copy strong{color:#edf3ff}
+.dark-mode .notification-copy span{color:#bdc9da}
+.dark-mode .notification-error{background:#321f28;border-color:#75404b;color:#ffb8c2}
+.dark-mode .notification-badge,.dark-mode .dock-notification-badge{border-color:#111d30}
+
+
+/* Welcome identity refresh — Grootplus leaf-and-plus logo */
+.welcome-center{gap:0}
+.welcome-logo-image{display:block;width:min(82vw,390px);height:auto;max-height:62vh;object-fit:contain;opacity:0;transform:translateY(9px) scale(.98);transition:opacity .55s ease,transform .55s ease}
+.welcome-logo-image.visible{opacity:1;transform:translateY(0) scale(1)}
+.welcome-continue{margin-top:30px}
+@media(max-width:760px){.welcome-logo-image{width:min(84vw,360px);max-height:58vh}}
+@media(prefers-reduced-motion:reduce){.welcome-logo-image{transition:none;opacity:1;transform:none}}
+
+
+/* Reference-matched welcome screen: G, plus, wordmark and bottom CTA only. */
+.welcome-screen{
+  min-height:100vh;min-height:100svh;display:block;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#f8fbff 0%,#eef4ff 66%,#eaf2ff 100%);
+}
+.welcome-screen::before{
+  content:"";position:absolute;z-index:0;top:0;left:0;width:100%;height:118px;
+  background:linear-gradient(135deg,#0878f9 0%,#2f8bff 55%,#8fc5ff 100%);
+  clip-path:polygon(0 0,100% 0,77% 29%,54% 45%,31% 58%,0 100%);
+}
+.welcome-screen::after{
+  content:"";position:absolute;z-index:0;left:0;right:0;bottom:0;height:250px;
+  background:linear-gradient(155deg,#91c9ff 0%,#4b9eff 46%,#0875f5 47%,#0875f5 100%);
+  clip-path:polygon(0 67%,18% 54%,39% 49%,61% 39%,82% 21%,100% 17%,100% 100%,0 100%);
+}
+.welcome-center{
+  position:absolute;z-index:1;top:17.5%;left:0;right:0;
+  display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 20px;
+}
+.welcome-logo{display:flex;flex-direction:column;align-items:center}
+.welcome-symbol{display:block;width:min(58vw,224px);height:auto;overflow:visible}
+.welcome-g-shape,.welcome-g-bar{fill:#0866f5;opacity:0;transform:translateY(12px) scale(.94);transform-origin:center;animation:welcomeMarkIn .55s cubic-bezier(.2,.8,.2,1) .12s forwards}
+.welcome-g-bar{animation-delay:.25s}
+.welcome-plus-outer{fill:#0874f9;opacity:0;transform:scale(.65);transform-origin:190px 80px;animation:welcomePlusIn .42s cubic-bezier(.2,.8,.2,1) 1.02s forwards}
+.welcome-plus-inner{fill:#fff;opacity:0;animation:welcomePlusIn .35s ease 1.12s forwards}
+.welcome-wordmark{
+  margin-top:7px;font-family:Manrope,'DM Sans',sans-serif;font-size:clamp(35px,9vw,47px);
+  line-height:1.12;font-weight:800;letter-spacing:-2.2px;color:#101318;
+  opacity:0;transform:translateY(8px);animation:welcomeWordIn .42s ease 1.48s forwards;
+}
+.welcome-wordmark span{color:#087af5}
+.welcome-continue{
+  position:fixed;z-index:2;left:10%;bottom:5.6%;width:80%;max-width:420px;min-height:55px;
+  display:flex;align-items:center;justify-content:center;margin:0;padding:14px 24px;
+  border:0;border-radius:100px;background:#0866f5;color:#fff;
+  font-family:'DM Sans',sans-serif;font-size:17px;font-weight:800;
+  box-shadow:0 8px 22px #0866f52a;
+  opacity:0;transform:translateY(9px);animation:welcomeWordIn .42s ease 1.82s forwards;
+}
+.welcome-copyright{display:none}
+@keyframes welcomeMarkIn{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes welcomePlusIn{to{opacity:1;transform:scale(1)}}
+@keyframes welcomeWordIn{to{opacity:1;transform:translateY(0)}}
+@media(min-width:761px){
+  .welcome-center{top:12%}
+  .welcome-symbol{width:230px}
+  .welcome-continue{bottom:7%;width:min(360px,40%)}
+}
+@media(max-height:650px){
+  .welcome-center{top:10%}
+  .welcome-symbol{width:min(48vw,175px)}
+  .welcome-wordmark{font-size:34px}
+  .welcome-continue{bottom:4%;min-height:49px}
+}
+@media(prefers-reduced-motion:reduce){
+  .welcome-g-shape,.welcome-g-bar,.welcome-plus-outer,.welcome-plus-inner,.welcome-wordmark,.welcome-continue{
+    animation:none;opacity:1;transform:none
+  }
+}
