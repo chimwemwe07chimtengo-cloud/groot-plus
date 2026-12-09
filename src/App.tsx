@@ -135,12 +135,12 @@ function App() {
   useEffect(() => {
     if (!notificationFocusVersion) return;
     setNotificationFocusFading(false);
-    const fadeTimeout = window.setTimeout(() => setNotificationFocusFading(true), 4000);
+    const fadeTimeout = window.setTimeout(() => setNotificationFocusFading(true), 1000);
     const clearTimeoutId = window.setTimeout(() => {
       setFocusCommentId(null);
       setFocusPostId(null);
       setNotificationFocusFading(false);
-    }, 5000);
+    }, 2000);
     return () => {
       window.clearTimeout(fadeTimeout);
       window.clearTimeout(clearTimeoutId);
