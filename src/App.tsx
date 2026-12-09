@@ -638,6 +638,10 @@ function App() {
                   : item.type === "mention" ? AtSign : item.type === "system" ? Bell : MessageCircle;
                 const destination = item.type === "message" ? "Tap to open Messages"
                   : item.type === "follow" ? "Tap to view profile"
+                  : item.type === "post_like" ? "Tap to view liked post"
+                  : item.type === "comment_like" ? "Tap to view liked comment"
+                  : item.type === "comment" || item.type === "reply" || item.type === "mention" ? "Tap to view conversation"
+                  : item.type === "share" ? "Tap to view shared post"
                   : item.type === "system" ? "Tap to read update"
                   : "Tap to view activity";
                 return <button type="button" className={"notification-item" + (item.read_at ? "" : " unread")} key={item.id} onClick={() => void openNotification(item)} aria-label={actorName + label}>
