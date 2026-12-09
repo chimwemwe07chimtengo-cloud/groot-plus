@@ -1078,3 +1078,11 @@ body{font-size:16px}
   .messages-back{display:grid}
   .message-bubble-wrap{max-width:86%}
 }
+
+/* Keep the Messages page integrated with its page heading, not nested in another card. */
+.messages-card{background:transparent;border:0;border-radius:0;padding:0}
+.messages-heading{display:none}
+.message-meta .message-receipt-sent{color:#9aa5b5}
+.message-meta .message-receipt-read{color:#2875e8}
+.dark-mode .message-meta .message-receipt-sent{color:#8291a8}
+.dark-mode .message-meta .message-receipt-read{color:#6ea1ff}
