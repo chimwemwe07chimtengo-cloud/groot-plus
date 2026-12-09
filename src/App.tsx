@@ -124,6 +124,40 @@ function App() {
   const [storyDraft, setStoryDraft] = useState("");
   const [showStoryComposer, setShowStoryComposer] = useState(false);
   const [ownStory, setOwnStory] = useState("");
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    let presenceChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
+
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!active || !data.user) return;
+      const userId = data.user.id;
+      const channel = supabase.channel("grootplus-online-members", {
+        config: { presence: { key: userId } }
+      });
+      presenceChannel = channel;
+      channel
+        .on("presence", { event: "sync" }, () => {
+          const state = channel.presenceState() as Record<string, Array<{ user_id?: string }>>;
+          const ids = Object.values(state).flat()
+            .map((presence) => presence.user_id)
+            .filter((id): id is string => Boolean(id));
+          setOnlineUserIds([...new Set(ids)]);
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            void channel.track({ user_id: userId, online_at: new Date().toISOString() });
+          }
+        });
+    });
+
+    return () => {
+      active = false;
+      if (presenceChannel && supabase) void supabase.removeChannel(presenceChannel);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -332,7 +366,7 @@ function App() {
 
           {section === "People" && <PeoplePanel/>}
 
-          {section === "Messages" && <MessagesPanel/>}
+          {section === "Messages" && <MessagesPanel onlineUserIds={onlineUserIds}/>}
 
           {section === "Communities" && <div className="community-grid">{["Groot Creators Circle","Groot Learning Grove","Groot Builders Network"].map((name,index) => <article className="community-card" key={name}><div className="community-large-icon">{["✳","⌘","◎"][index]}</div><span className="community-card-type">Fictional demo community</span><h3>{name}</h3><p>A welcoming space to exchange ideas, learn together and support creative projects.</p><div className="community-card-foot"><span><Users size={13}/> Sample community</span><button className="outline-button compact" onClick={() => setJoined(current => current.includes(name) ? current.filter(item => item !== name) : [...current,name])}>{joined.includes(name) ? "Joined" : "Join"}</button></div></article>)}</div>}
 
