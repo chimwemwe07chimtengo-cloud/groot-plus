@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Leaf, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 type Props = { onContinue: () => void; returningUser: boolean; showGetStarted: boolean };
 
@@ -22,7 +22,6 @@ export default function WelcomeScreen({ onContinue, returningUser, showGetStarte
       <div className="welcome-brand-mark" aria-label="Grootplus logo">
         <b className="welcome-g">G</b>
         <span className="welcome-plus">＋</span>
-        <Leaf className="welcome-leaf" size={25}/>
       </div>
       <div className={"welcome-wordmark" + (ready ? " visible" : "")}>Groot<span>plus</span></div>
       {showGetStarted && <button className={"welcome-continue" + (ready ? " visible" : "")} onClick={onContinue}>Get started <ArrowRight size={17}/></button>}
