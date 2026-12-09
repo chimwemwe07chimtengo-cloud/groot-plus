@@ -358,7 +358,7 @@ function App() {
     const metadataPostId = typeof item.metadata?.post_id === "string"
       ? item.metadata.post_id
       : null;
-    const destinationCommentId = item.comment_id || metadataCommentId;
+    let destinationCommentId = item.comment_id || metadataCommentId;
     let destinationPostId = item.post_id || metadataPostId;
 
     if (!destinationPostId && destinationCommentId && supabase) {
@@ -388,9 +388,7 @@ function App() {
             .limit(2);
           if (matches?.length === 1) {
             destinationPostId = matches[0].post_id;
-            if (!destinationCommentId) {
-              setFocusCommentId(matches[0].id);
-            }
+            if (!destinationCommentId) destinationCommentId = matches[0].id;
           }
         } else if (item.type === "post_like") {
           const { data: likes } = await supabase.from("post_likes")
