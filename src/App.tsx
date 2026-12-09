@@ -141,7 +141,7 @@ function App() {
       setFocusCommentId(null);
       setFocusPostId(null);
       setNotificationFocusFading(false);
-    }, 2000);
+    }, 1000);
   }
   const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
   const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
@@ -921,7 +921,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
           const likedComment = comment.comment_likes?.some(item => item.user_id === currentUserId);
           const replies = repliesFor(comment.id);
           return <div className="comment-thread" key={comment.id}>
-            <div id={"notification-comment-" + comment.id} className={"comment-row" + (focusCommentId === comment.id ? " notification-focus" : "")} style={focusCommentId === comment.id ? { background: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .19)", borderRadius: 12, padding: "8px 8px", margin: "5px 0", boxSizing: "border-box", transition: "background-color 1000ms ease" } : undefined}>
+            <div id={"notification-comment-" + comment.id} className={"comment-row" + (focusCommentId === comment.id ? " notification-focus" : "")} style={focusCommentId === comment.id ? { background: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .19)", borderRadius: 12, padding: "8px 8px", margin: "5px 0", boxSizing: "border-box", transition: "none" } : undefined}>
               <div className="avatar blue comment-avatar">{commentInitial(comment)}</div>
               <div className="comment-main">
                 <div className="comment-bubble">
@@ -940,7 +940,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
             </div>
             {replies.map(reply => {
               const replyLiked = reply.comment_likes?.some(item => item.user_id === currentUserId);
-              return <div id={"notification-comment-" + reply.id} className={"comment-row reply-row" + (focusCommentId === reply.id ? " notification-focus" : "")} style={focusCommentId === reply.id ? { background: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .19)", borderRadius: 12, padding: "8px 8px", margin: "5px 0", boxSizing: "border-box", transition: "background-color 1000ms ease" } : undefined} key={reply.id}>
+              return <div id={"notification-comment-" + reply.id} className={"comment-row reply-row" + (focusCommentId === reply.id ? " notification-focus" : "")} style={focusCommentId === reply.id ? { background: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .19)", borderRadius: 12, padding: "8px 8px", margin: "5px 0", boxSizing: "border-box", transition: "none" } : undefined} key={reply.id}>
                 <div className="avatar blue comment-avatar">{commentInitial(reply)}</div>
                 <div className="comment-main">
                   <div className="comment-bubble"><strong>{commentAuthor(reply)}</strong><p>{reply.body}</p></div>
