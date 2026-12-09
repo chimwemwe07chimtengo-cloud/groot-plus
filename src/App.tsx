@@ -127,14 +127,15 @@ function App() {
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let active = true;
     let presenceChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
 
-    void supabase.auth.getUser().then(({ data }) => {
+    void client.auth.getUser().then(({ data }) => {
       if (!active || !data.user) return;
       const userId = data.user.id;
-      const channel = supabase.channel("grootplus-online-members", {
+      const channel = client.channel("grootplus-online-members", {
         config: { presence: { key: userId } }
       });
       presenceChannel = channel;
@@ -155,7 +156,7 @@ function App() {
 
     return () => {
       active = false;
-      if (presenceChannel && supabase) void supabase.removeChannel(presenceChannel);
+      if (presenceChannel) void client.removeChannel(presenceChannel);
     };
   }, []);
 
