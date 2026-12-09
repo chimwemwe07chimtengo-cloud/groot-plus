@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Leaf, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 type Props = { onContinue: () => void; returningUser: boolean; showGetStarted: boolean };
 
@@ -19,12 +19,11 @@ export default function WelcomeScreen({ onContinue, returningUser, showGetStarte
 
   return <main className="welcome-screen">
     <div className="welcome-center">
-      <div className="welcome-brand-mark" aria-label="Grootplus logo">
-        <b className="welcome-g">G</b>
-        <span className="welcome-plus">＋</span>
-        <Leaf className="welcome-leaf" size={25}/>
-      </div>
-      <div className={"welcome-wordmark" + (ready ? " visible" : "")}>Groot<span>plus</span></div>
+      <img
+        className={"welcome-logo-image" + (ready ? " visible" : "")}
+        src="/grootplus-welcome-logo.svg"
+        alt="Grootplus — Your World, Open"
+      />
       {showGetStarted && <button className={"welcome-continue" + (ready ? " visible" : "")} onClick={onContinue}>Get started <ArrowRight size={17}/></button>}
     </div>
     <span className="welcome-copyright">© 2026 Grootplus</span>
