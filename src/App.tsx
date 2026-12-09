@@ -141,7 +141,7 @@ function App() {
       setFocusCommentId(null);
       setFocusPostId(null);
       setNotificationFocusFading(false);
-    }, 1500);
+    }, 1200);
   }
   const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
   const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
