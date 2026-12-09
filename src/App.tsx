@@ -132,20 +132,15 @@ function App() {
   const [notificationFocusVersion, setNotificationFocusVersion] = useState(0);
   const [notificationFocusFading, setNotificationFocusFading] = useState(false);
 
-  useEffect(() => {
-    if (!notificationFocusVersion) return;
+  function startNotificationFocusTimer() {
     setNotificationFocusFading(false);
-    const fadeTimeout = window.setTimeout(() => setNotificationFocusFading(true), 1000);
-    const clearTimeoutId = window.setTimeout(() => {
+    window.setTimeout(() => setNotificationFocusFading(true), 2000);
+    window.setTimeout(() => {
       setFocusCommentId(null);
       setFocusPostId(null);
       setNotificationFocusFading(false);
-    }, 2000);
-    return () => {
-      window.clearTimeout(fadeTimeout);
-      window.clearTimeout(clearTimeoutId);
-    };
-  }, [notificationFocusVersion]);
+    }, 3000);
+  }
   const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
   const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ postId: number; recipient: string } | null>(null);
@@ -540,7 +535,7 @@ function App() {
             <section className="composer-card"><div className="composer-top"><Avatar initials={account.initials} color={account.color}/><textarea id="composer" value={draft} onChange={event => setDraft(event.target.value)} placeholder="What would you like to share with your community?" rows={2}/></div>{postMedia && <div className="post-media-preview">{postMedia.type === "image" ? <img src={postMedia.url} alt="Selected post media preview"/> : <video src={postMedia.url} controls/>}<button onClick={() => { URL.revokeObjectURL(postMedia.url); setPostMedia(null); }} aria-label="Remove attachment"><X size={15}/></button><small>{postMedia.name} · Preview only</small></div>}<div className="composer-bottom"><div className="composer-tools"><label className="composer-attach"><ImageIcon size={17}/><span>Photo / video</span><input type="file" accept="image/*,video/*" onChange={event => addPostMedia(event.target.files?.[0])}/></label><span><Globe2 size={14}/> Only visible in this preview</span></div><button className="primary-button" onClick={publish} disabled={!draft.trim() && !postMedia}><Send size={15}/> Publish</button></div></section>
 
             <div className="home-stream">
-              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} focusVersion={notificationFocusVersion} notificationFocusFading={notificationFocusFading} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
+              {feedLoading ? <div className="empty-state">Loading your community feed…</div> : filteredPosts.filter(post => !boostedPosts.includes(post.id)).slice(0, 3).map(post => <PostCard key={post.id} post={post} liked={liked} setLiked={setLiked} saved={saved} setSaved={setSaved} openComments={openComments} setOpenComments={setOpenComments} focusCommentId={focusCommentId} focusPostId={focusPostId} focusVersion={notificationFocusVersion} notificationFocusFading={notificationFocusFading} onNotificationFocusReady={startNotificationFocusTimer} setGiftTarget={setGiftTarget} setNotice={setNotice} isOwn={post.handle === account.handle} boostPost={boostPost} boostedPosts={boostedPosts}/>)}
               {!feedLoading && signedInAccount && posts.length === 0 && <div className="empty-state"><Users/><strong>Your feed is ready</strong><p>Posts from real Grootplus members will appear here as people start sharing.</p></div>}
               <div className="stream-label">REELS <span>Short-form reels</span></div><div className="video-row">{videos.slice(0,2).map(video => <article className="video-card" key={video.title}><div className={"video-art " + video.tone}><Play size={22} fill="currentColor"/><span>{video.duration}</span></div><strong>{video.title}</strong><small>{video.creator} · {video.category}</small><em>Demo video preview</em></article>)}</div>
               <div className="stream-label">PEOPLE TO FOLLOW <span>Discover creators</span></div><div className="suggested-people">{suggestedPeople.slice(0,2).map(person => <div className="person-row" key={person.id}><Avatar initials={person.initials} color={person.color}/><div><strong>{person.name} <AccountTick level={person.verification}/></strong><span>{person.role}</span></div><button className="outline-button compact" onClick={() => toggleFollow(person.handle)}>{followed.includes(person.handle) ? "Following" : "Follow"}</button></div>)}</div>
@@ -691,11 +686,11 @@ type LiveComment = {
   comment_likes: { user_id: string }[];
 };
 
-function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, focusCommentId, focusPostId, focusVersion, notificationFocusFading, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
+function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpenComments, focusCommentId, focusPostId, focusVersion, notificationFocusFading, onNotificationFocusReady, setGiftTarget, setNotice, isOwn, boostPost, boostedPosts }: {
   post: Post; liked: number[]; setLiked: (value: number[] | ((current: number[]) => number[])) => void;
   saved: number[]; setSaved: (value: number[] | ((current: number[]) => number[])) => void;
   openComments: number | null; setOpenComments: (value: number | null) => void;
-  focusCommentId: string | null; focusPostId: string | null; focusVersion: number; notificationFocusFading: boolean;
+  focusCommentId: string | null; focusPostId: string | null; focusVersion: number; notificationFocusFading: boolean; onNotificationFocusReady: () => void;
   setGiftTarget: (value: { postId: number; recipient: string } | null) => void; setNotice: (value: string) => void;
   isOwn: boolean; boostPost: (id: number) => void; boostedPosts: number[];
 }) {
@@ -730,7 +725,10 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     if (!focusCommentId || openComments !== post.id || !comments.length) return;
     const target = comments.find(comment => comment.id === focusCommentId);
     if (!target) return;
-    document.getElementById("notification-comment-" + focusCommentId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const element = document.getElementById("notification-comment-" + focusCommentId);
+    if (!element) return;
+    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    onNotificationFocusReady();
   }, [focusCommentId, focusVersion, openComments, post.id, comments]);
 
   useEffect(() => {
@@ -840,7 +838,10 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
 
   useEffect(() => {
     if (focusPostId !== post.dbId) return;
-    document.getElementById("notification-post-" + post.dbId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const element = document.getElementById("notification-post-" + post.dbId);
+    if (!element) return;
+    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    onNotificationFocusReady();
   }, [focusPostId, focusVersion, post.dbId]);
 
   return <article id={post.dbId ? "notification-post-" + post.dbId : undefined} className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")} style={focusPostId === post.dbId ? { backgroundColor: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .16)", transition: "background-color 1000ms ease" } : undefined}>
