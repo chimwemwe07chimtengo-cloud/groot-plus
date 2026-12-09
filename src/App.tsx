@@ -14,7 +14,7 @@ type Section = "Home" | "Reels" | "People" | "Messages" | "Jobs" | "Communities"
 type DemoAccount = { id: string; name: string; handle: string; initials: string; role: string; color: string; bio: string; region: string; verification: "none" | "premium" | "business" };
 type Post = { id: number; dbId?: string; author: string; handle: string; initials: string; role: string; body: string; tag: string; likes: number; comments: number; color: string; mediaUrl?: string; mediaType?: "image" | "video"; featured?: boolean; verification?: "none" | "premium" | "business" };
 type GiftItem = { name: string; emoji: string; price: number };
-type NotificationType = "comment" | "reply" | "post_like" | "comment_like" | "follow" | "mention" | "message" | "system";
+type NotificationType = "comment" | "reply" | "post_like" | "comment_like" | "follow" | "mention" | "message" | "share" | "system";
 type LiveNotification = {
   id: string;
   type: NotificationType;
@@ -23,6 +23,8 @@ type LiveNotification = {
   conversation_id: string | null;
   message_id: string | null;
   target_profile_id: string | null;
+  destination_type: "post" | "comment" | "profile" | "message" | null;
+  destination_id: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
   read_at: string | null;
@@ -38,6 +40,7 @@ function notificationLabel(type: NotificationType) {
     follow: " started following you",
     mention: " mentioned you",
     message: " sent you a message",
+    share: " shared a post",
     system: " shared a Grootplus update"
   };
   return labels[type];
@@ -245,7 +248,7 @@ function App() {
       setNotificationsLoading(true);
       const { data, error } = await client
         .from("notifications")
-        .select("id,type,post_id,comment_id,conversation_id,message_id,target_profile_id,metadata,created_at,read_at,actor:profiles!notifications_actor_id_fkey(id,username,display_name,avatar_url)")
+        .select("id,type,post_id,comment_id,conversation_id,message_id,target_profile_id,destination_type,destination_id,metadata,created_at,read_at,actor:profiles!notifications_actor_id_fkey(id,username,display_name,avatar_url)")
         .eq("recipient_id", memberId)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -322,7 +325,7 @@ function App() {
       choose("Messages");
       return;
     }
-    if (item.type === "follow") {
+    if (item.type === "follow" || item.destination_type === "profile") {
       if (item.actor?.id && supabase) {
         const { data: profile } = await supabase.from("profiles")
           .select("id,username,display_name,bio")
@@ -358,8 +361,8 @@ function App() {
     const metadataPostId = typeof item.metadata?.post_id === "string"
       ? item.metadata.post_id
       : null;
-    let destinationCommentId = item.comment_id || metadataCommentId;
-    let destinationPostId = item.post_id || metadataPostId;
+    let destinationCommentId = item.comment_id || metadataCommentId || (item.destination_type === "comment" ? item.destination_id : null);
+    let destinationPostId = item.post_id || metadataPostId || (item.destination_type === "post" ? item.destination_id : null);
 
     if (!destinationPostId && destinationCommentId && supabase) {
       const { data: relatedComment } = await supabase.from("comments")
@@ -369,9 +372,8 @@ function App() {
       destinationPostId = relatedComment?.post_id || null;
     }
 
-    // Repair legacy notifications whose destination columns were empty.
-    // Match the original activity by actor, recipient-owned post, and a narrow
-    // timestamp window; only accept a single unambiguous match.
+    // Legacy-only recovery for rows created before canonical destinations existed.
+    // New notifications must resolve from destination_type/destination_id or typed IDs.
     if (!destinationPostId && supabase && signedInAccount && item.actor?.id) {
       const activityTime = new Date(item.created_at).getTime();
       if (Number.isFinite(activityTime)) {
