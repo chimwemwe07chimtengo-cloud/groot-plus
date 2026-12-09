@@ -319,16 +319,22 @@ function App() {
     }
 
     if (item.type === "message") {
-      setNotificationConversationId(item.conversation_id);
+      // Message notifications open the conversation, not an individual message UUID.
+      setNotificationConversationId(item.conversation_id || (item.destination_type === "message" ? item.destination_id : null));
       setNotificationMessageId(item.message_id);
       choose("Messages");
       return;
     }
     if (item.type === "follow" || item.destination_type === "profile") {
-      if (item.actor?.id && supabase) {
+      // A follow notification should open the follower's profile (the actor).
+      // For other profile-directed notifications, use the explicit canonical target.
+      const profileId = item.type === "follow"
+        ? item.actor?.id || null
+        : item.destination_id || item.target_profile_id || item.actor?.id || null;
+      if (profileId && supabase) {
         const { data: profile } = await supabase.from("profiles")
           .select("id,username,display_name,bio")
-          .eq("id", item.actor.id)
+          .eq("id", profileId)
           .maybeSingle();
         if (profile) {
           const name = profile.display_name || profile.username || "Grootplus member";
