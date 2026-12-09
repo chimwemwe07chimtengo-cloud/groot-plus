@@ -369,6 +369,49 @@ function App() {
       destinationPostId = relatedComment?.post_id || null;
     }
 
+    // Repair legacy notifications whose destination columns were empty.
+    // Match the original activity by actor, recipient-owned post, and a narrow
+    // timestamp window; only accept a single unambiguous match.
+    if (!destinationPostId && supabase && signedInAccount && item.actor?.id) {
+      const activityTime = new Date(item.created_at).getTime();
+      if (Number.isFinite(activityTime)) {
+        const from = new Date(activityTime - 5 * 60 * 1000).toISOString();
+        const to = new Date(activityTime + 5 * 60 * 1000).toISOString();
+
+        if (["comment", "reply", "comment_like", "mention"].includes(item.type)) {
+          const { data: matches } = await supabase.from("comments")
+            .select("id,post_id,posts!inner(author_id)")
+            .eq("author_id", item.actor.id)
+            .eq("posts.author_id", signedInAccount.id)
+            .gte("created_at", from)
+            .lte("created_at", to)
+            .limit(2);
+          if (matches?.length === 1) {
+            destinationPostId = matches[0].post_id;
+            if (!destinationCommentId) {
+              setFocusCommentId(matches[0].id);
+            }
+          }
+        } else if (item.type === "post_like") {
+          const { data: likes } = await supabase.from("post_likes")
+            .select("post_id,created_at")
+            .eq("user_id", item.actor.id)
+            .gte("created_at", from)
+            .lte("created_at", to)
+            .limit(10);
+          const candidateIds = [...new Set((likes || []).map(row => row.post_id).filter(Boolean))];
+          if (candidateIds.length) {
+            const { data: ownedPosts } = await supabase.from("posts")
+              .select("id")
+              .eq("author_id", signedInAccount.id)
+              .in("id", candidateIds)
+              .limit(2);
+            if (ownedPosts?.length === 1) destinationPostId = ownedPosts[0].id;
+          }
+        }
+      }
+    }
+
     if (!destinationPostId) {
       setNotice("This activity destination is no longer available.");
       return;
