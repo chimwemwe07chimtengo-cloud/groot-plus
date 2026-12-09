@@ -1004,3 +1004,12 @@ body{font-size:16px}
 .dark-mode .notification-copy span{color:#bdc9da}
 .dark-mode .notification-error{background:#321f28;border-color:#75404b;color:#ffb8c2}
 .dark-mode .notification-badge,.dark-mode .dock-notification-badge{border-color:#111d30}
+
+
+/* Welcome identity refresh — Grootplus leaf-and-plus logo */
+.welcome-center{gap:0}
+.welcome-logo-image{display:block;width:min(82vw,390px);height:auto;max-height:62vh;object-fit:contain;opacity:0;transform:translateY(9px) scale(.98);transition:opacity .55s ease,transform .55s ease}
+.welcome-logo-image.visible{opacity:1;transform:translateY(0) scale(1)}
+.welcome-continue{margin-top:30px}
+@media(max-width:760px){.welcome-logo-image{width:min(84vw,360px);max-height:58vh}}
+@media(prefers-reduced-motion:reduce){.welcome-logo-image{transition:none;opacity:1;transform:none}}
