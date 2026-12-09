@@ -21,7 +21,7 @@ export default function WelcomeScreen({ onContinue, returningUser, showGetStarte
     <div className="welcome-center">
       <img
         className={"welcome-logo-image" + (ready ? " visible" : "")}
-        src="/grootplus-welcome-logo.svg"
+        src={returningUser ? "/grootplus-welcome-logo-compact.svg" : "/grootplus-welcome-logo.svg"}
         alt="Grootplus — Your World, Open"
       />
       {showGetStarted && <button className={"welcome-continue" + (ready ? " visible" : "")} onClick={onContinue}>Get started <ArrowRight size={17}/></button>}
