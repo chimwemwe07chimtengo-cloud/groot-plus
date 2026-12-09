@@ -137,12 +137,11 @@ function App() {
 
   function startNotificationFocusTimer() {
     setNotificationFocusFading(false);
-    window.setTimeout(() => setNotificationFocusFading(true), 0);
     window.setTimeout(() => {
       setFocusCommentId(null);
       setFocusPostId(null);
       setNotificationFocusFading(false);
-    }, 1000);
+    }, 2000);
   }
   const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
   const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
@@ -902,7 +901,7 @@ function PostCard({ post, liked, setLiked, saved, setSaved, openComments, setOpe
     onNotificationFocusReady();
   }, [focusPostId, focusVersion, post.dbId]);
 
-  return <article id={post.dbId ? "notification-post-" + post.dbId : undefined} className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")} style={focusPostId === post.dbId ? { backgroundColor: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .16)", transition: "background-color 1000ms ease" } : undefined}>
+  return <article id={post.dbId ? "notification-post-" + post.dbId : undefined} className={"post-card" + (boostedPosts.includes(post.id) ? " post-boosted" : "")} style={focusPostId === post.dbId ? { backgroundColor: notificationFocusFading ? "transparent" : "rgba(34, 76, 126, .16)", transition: "none" } : undefined}>
     <div className="post-header">
       <Avatar initials={post.initials} color={post.color}/>
       <div className="post-author"><strong>{post.author} <AccountTick level={post.verification || "none"}/> {post.dbId ? null : <span className="demo-label">DEMO</span>}</strong></div>
