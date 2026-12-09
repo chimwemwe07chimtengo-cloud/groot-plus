@@ -1,4 +1,14 @@
 -- Canonical notification destinations.
+alter table public.notifications
+  drop constraint if exists notifications_type_check;
+
+alter table public.notifications
+  add constraint notifications_type_check
+  check (type in (
+    'comment', 'reply', 'post_like', 'comment_like',
+    'follow', 'mention', 'message', 'share', 'system'
+  ));
+
 -- Every event can carry one explicit destination without relying on timestamp guesses.
 alter table public.notifications
   add column if not exists destination_type text,
