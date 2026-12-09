@@ -134,12 +134,12 @@ function App() {
 
   function startNotificationFocusTimer() {
     setNotificationFocusFading(false);
-    window.setTimeout(() => setNotificationFocusFading(true), 2000);
+    window.setTimeout(() => setNotificationFocusFading(true), 0);
     window.setTimeout(() => {
       setFocusCommentId(null);
       setFocusPostId(null);
       setNotificationFocusFading(false);
-    }, 3000);
+    }, 1000);
   }
   const [notificationConversationId, setNotificationConversationId] = useState<string | null>(null);
   const [notificationMessageId, setNotificationMessageId] = useState<string | null>(null);
@@ -378,7 +378,22 @@ function App() {
         const from = new Date(activityTime - 5 * 60 * 1000).toISOString();
         const to = new Date(activityTime + 5 * 60 * 1000).toISOString();
 
-        if (["comment", "reply", "comment_like", "mention"].includes(item.type)) {
+        if (item.type === "comment_like") {
+          // For "liked your comment", the actor is the liker, not the comment author.
+          // Resolve through comment_likes -> comments -> the recipient's post.
+          const { data: matches } = await supabase.from("comment_likes")
+            .select("comment_id,comments!inner(id,post_id,posts!inner(author_id))")
+            .eq("user_id", item.actor.id)
+            .eq("comments.posts.author_id", signedInAccount.id)
+            .gte("created_at", from)
+            .lte("created_at", to)
+            .limit(2);
+          if (matches?.length === 1) {
+            const comment = Array.isArray(matches[0].comments) ? matches[0].comments[0] : matches[0].comments;
+            destinationPostId = comment?.post_id || null;
+            destinationCommentId = matches[0].comment_id || comment?.id || null;
+          }
+        } else if (["comment", "reply", "mention"].includes(item.type)) {
           const { data: matches } = await supabase.from("comments")
             .select("id,post_id,posts!inner(author_id)")
             .eq("author_id", item.actor.id)
