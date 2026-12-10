@@ -1086,3 +1086,6 @@ body{font-size:16px}
 .message-meta .message-receipt-read{color:#2875e8}
 .dark-mode .message-meta .message-receipt-sent{color:#8291a8}
 .dark-mode .message-meta .message-receipt-read{color:#6ea1ff}
+
+.message-meta .message-receipt-seen{color:#2875e8;font-size:9px;font-weight:700;letter-spacing:.1px}
+.dark-mode .message-meta .message-receipt-seen{color:#8bb1ff}
