@@ -22,6 +22,9 @@ export type Message = {
   created_at: string;
   edited_at: string | null;
   deleted_at: string | null;
+  message_type?: "text" | "voice";
+  media_path?: string | null;
+  duration_seconds?: number | null;
 };
 
 export type MessageReaction = {
@@ -60,7 +63,7 @@ export async function getMyConversations(): Promise<Conversation[]> {
   const ids = rows.map((conversation) => conversation.id);
   const { data: messages, error: messagesError } = await db
     .from("messages")
-    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at")
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds")
     .in("conversation_id", ids)
     .order("created_at", { ascending: false });
 
@@ -109,6 +112,44 @@ export async function sendMessage(conversationId: string, body: string): Promise
     .single();
   if (error) throw error;
   return data as Message;
+}
+
+export async function sendVoiceMessage(conversationId: string, audio: Blob, durationSeconds: number): Promise<Message> {
+  const db = client();
+  const { data: userData, error: userError } = await db.auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Sign in before sending a voice message.");
+  if (durationSeconds < 1 || durationSeconds > 600) throw new Error("Voice messages must be 1 to 600 seconds long.");
+
+  const extension = audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : audio.type.includes("wav") ? "wav" : "webm";
+  const path = `${conversationId}/${userData.user.id}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await db.storage.from("message-voice-notes").upload(path, audio, {
+    contentType: audio.type || "audio/webm",
+    cacheControl: "3600",
+    upsert: false,
+  });
+  if (uploadError) throw uploadError;
+
+  const { data, error } = await db.from("messages").insert({
+    conversation_id: conversationId,
+    sender_id: userData.user.id,
+    body: "",
+    message_type: "voice",
+    media_path: path,
+    duration_seconds: durationSeconds,
+  }).select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds").single();
+
+  if (error) {
+    await db.storage.from("message-voice-notes").remove([path]);
+    throw error;
+  }
+  return data as Message;
+}
+
+export async function getVoiceMessageUrl(path: string): Promise<string> {
+  const { data, error } = await client().storage.from("message-voice-notes").createSignedUrl(path, 60 * 60);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 export async function editMessage(messageId: string, body: string): Promise<void> {
