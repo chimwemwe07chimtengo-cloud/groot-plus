@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, MessageCircle, MoreHorizontal, Pencil, Search, Send, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, MessageCircle, Mic, MoreHorizontal, Pencil, Search, Send, Square, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
-  getMyConversations, markConversationRead, sendMessage, subscribeToConversation,
+  getMyConversations, getVoiceMessageUrl, markConversationRead, sendMessage, sendVoiceMessage, subscribeToConversation,
   type Conversation, type Message,
 } from "../lib/messaging";
 
@@ -37,6 +37,42 @@ function PersonAvatar({ person, online = false, small = false }: { person?: Pers
   </span>;
 }
 
+
+function formatDuration(seconds: number) {
+  const safe = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+function VoiceMessageBubble({ message }: { message: Message }) {
+  const [url, setUrl] = useState("");
+  const [speed, setSpeed] = useState(1);
+  const [audioError, setAudioError] = useState("");
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!message.media_path) return;
+    void getVoiceMessageUrl(message.media_path).then((signedUrl) => {
+      if (active) setUrl(signedUrl);
+    }).catch((err) => {
+      if (active) setAudioError(err instanceof Error ? err.message : "Audio could not be loaded.");
+    });
+    return () => { active = false; };
+  }, [message.media_path]);
+
+  function changeSpeed() {
+    const next = speed === 1 ? 1.5 : speed === 1.5 ? 2 : speed === 2 ? 0.75 : 1;
+    setSpeed(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
+  }
+
+  return <div className="voice-message-player">
+    {url ? <audio ref={audioRef} controls preload="metadata" src={url} /> : <span>{audioError || "Loading voice message…"}</span>}
+    <button type="button" className="voice-speed-button" onClick={changeSpeed} aria-label={`Playback speed ${speed} times`}>{speed}×</button>
+    <small>{formatDuration(message.duration_seconds ?? 0)}</small>
+  </div>;
+}
+
 export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [userId, setUserId] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -51,6 +87,11 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [actionId, setActionId] = useState("");
   const [editingId, setEditingId] = useState("");
   const [editDraft, setEditDraft] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingStartedRef = useRef(0);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const selected = conversations.find((item) => item.id === selectedId) ?? null;
   const otherMembers = useMemo(
@@ -175,6 +216,71 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     } finally { setBusy(false); }
   }
 
+  useEffect(() => {
+    if (!recording) return;
+    const timer = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - recordingStartedRef.current) / 1000);
+      setRecordingSeconds(Math.min(elapsed, 600));
+      if (elapsed >= 600 && recorderRef.current?.state === "recording") recorderRef.current.stop();
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [recording]);
+
+  async function startVoiceRecording() {
+    if (!selectedId || busy || recording) return;
+    setError("");
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        throw new Error("Voice recording is not supported by this browser. Try the latest Chrome browser.");
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const preferredType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = preferredType ? new MediaRecorder(stream, { mimeType: preferredType }) : new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
+      recorder.onstop = async () => {
+        const duration = Math.max(1, Math.min(600, Math.round((Date.now() - recordingStartedRef.current) / 1000)));
+        const audio = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        recorderRef.current = null;
+        setRecording(false);
+        setRecordingSeconds(0);
+        if (audio.size === 0) return;
+        setBusy(true);
+        try {
+          await sendVoiceMessage(selectedId, audio, duration);
+          await refreshMessages(selectedId);
+          await refreshConversations();
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Voice message could not be sent.");
+        } finally {
+          setBusy(false);
+        }
+      };
+      recorder.onerror = () => setError("Recording encountered a problem. Please try again.");
+      recorderRef.current = recorder;
+      recordingStartedRef.current = Date.now();
+      setRecordingSeconds(0);
+      setRecording(true);
+      recorder.start();
+    } catch (err) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setError(err instanceof Error ? err.message : "Microphone access was not available.");
+    }
+  }
+
+  function stopVoiceRecording() {
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+  }
+
+  useEffect(() => () => {
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
   const displayName = (person?: Person | null) =>
     person?.display_name || person?.username || "Grootplus member";
 
@@ -228,7 +334,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
               return <div key={message.id} className={"message-row" + (mine ? " mine" : "")}>
                 <div className="message-bubble-wrap">
                   <button className={"message-bubble" + (mine ? " mine" : " theirs") + (message.deleted_at ? " deleted" : "")} onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at}>
-                    {message.deleted_at ? <em>This message was deleted</em> : message.body}
+                    {message.deleted_at ? <em>This message was deleted</em> : message.message_type === "voice" ? <VoiceMessageBubble message={message}/> : message.body}
                   </button>
                   <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && (otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) ? <span className="message-receipt-seen">Seen</span> : <Check className="message-receipt-sent" size={13} aria-label="Sent"/>)}</div>
                   {actionId === message.id && mine && !message.deleted_at && <div className="message-actions">
@@ -242,8 +348,11 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}
           </div>
           <form className="messages-composer" onSubmit={submitMessage}>
-            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message"/>
-            <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button>
+            {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording {formatDuration(recordingSeconds)} / 10:00</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
+            {recording
+              ? <button type="button" className="voice-stop-button" onClick={stopVoiceRecording} aria-label="Stop and send voice message"><Square size={16}/></button>
+              : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
+            {!recording && <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button>}
           </form>
         </> : <div className="messages-thread-placeholder"><MessageCircle size={34}/><strong>Your conversations, all in one place</strong><span>Choose a chat or search for someone to message.</span></div>}
       </section>
