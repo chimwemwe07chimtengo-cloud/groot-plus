@@ -133,7 +133,7 @@ export async function sendVoiceMessage(conversationId: string, audio: Blob, dura
   const { data, error } = await db.from("messages").insert({
     conversation_id: conversationId,
     sender_id: userData.user.id,
-    body: "",
+    body: "Voice message",
     message_type: "voice",
     media_path: path,
     duration_seconds: durationSeconds,
