@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, MessageCircle, MoreHorizontal, Pencil, Search, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, MoreHorizontal, Pencil, Search, Send, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
@@ -230,7 +230,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                   <button className={"message-bubble" + (mine ? " mine" : " theirs") + (message.deleted_at ? " deleted" : "")} onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at}>
                     {message.deleted_at ? <em>This message was deleted</em> : message.body}
                   </button>
-                  <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && (otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) ? <CheckCheck className="message-receipt-read" size={13} aria-label="Read"/> : <Check className="message-receipt-sent" size={13} aria-label="Sent"/>)}</div>
+                  <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && (otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) ? <span className="message-receipt-seen">Seen</span> : <Check className="message-receipt-sent" size={13} aria-label="Sent"/>)}</div>
                   {actionId === message.id && mine && !message.deleted_at && <div className="message-actions">
                     {canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
                     <button onClick={() => void removeMessage(message)} disabled={busy}><Trash2 size={13}/> Delete</button>
