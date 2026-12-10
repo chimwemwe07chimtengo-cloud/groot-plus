@@ -1104,3 +1104,8 @@ body{font-size:16px}
 .message-bubble.mine .voice-speed-button{background:#fff;color:#3569d1}
 .dark-mode .voice-record-button{background:#243957!important;color:#9dbbff!important;border-color:#3b5275!important}
 .dark-mode .voice-message-player .voice-speed-button{background:#20334f;color:#b9d0ff;border-color:#405778}
+
+.voice-message-bubble{padding:9px 11px;cursor:default;box-shadow:0 1px 2px #1b31500d}
+.voice-message-bubble.mine{background:#2864e8;color:#fff}
+.voice-message-bubble.theirs{background:#fff;color:#33425b}
+.dark-mode .voice-message-bubble.theirs{background:#263650;color:#e8eef9}
