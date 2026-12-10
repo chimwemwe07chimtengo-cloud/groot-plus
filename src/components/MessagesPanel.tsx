@@ -277,7 +277,10 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   }
 
   useEffect(() => () => {
-    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    if (recorderRef.current?.state === "recording") {
+      recorderRef.current.onstop = null;
+      recorderRef.current.stop();
+    }
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
@@ -333,9 +336,11 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
               const canEdit = mine && !message.deleted_at && Date.now() - new Date(message.created_at).getTime() <= 15 * 60 * 1000;
               return <div key={message.id} className={"message-row" + (mine ? " mine" : "")}>
                 <div className="message-bubble-wrap">
-                  <button className={"message-bubble" + (mine ? " mine" : " theirs") + (message.deleted_at ? " deleted" : "")} onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at}>
-                    {message.deleted_at ? <em>This message was deleted</em> : message.message_type === "voice" ? <VoiceMessageBubble message={message}/> : message.body}
-                  </button>
+                  {message.message_type === "voice" && !message.deleted_at
+                    ? <div className={"message-bubble voice-message-bubble" + (mine ? " mine" : " theirs")}><VoiceMessageBubble message={message}/></div>
+                    : <button className={"message-bubble" + (mine ? " mine" : " theirs") + (message.deleted_at ? " deleted" : "")} onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at}>
+                        {message.deleted_at ? <em>This message was deleted</em> : message.body}
+                      </button>}
                   <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && (otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) ? <span className="message-receipt-seen">Seen</span> : <Check className="message-receipt-sent" size={13} aria-label="Sent"/>)}</div>
                   {actionId === message.id && mine && !message.deleted_at && <div className="message-actions">
                     {canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
