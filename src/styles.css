@@ -1089,3 +1089,18 @@ body{font-size:16px}
 
 .message-meta .message-receipt-seen{color:#2875e8;font-size:9px;font-weight:700;letter-spacing:.1px}
 .dark-mode .message-meta .message-receipt-seen{color:#8bb1ff}
+
+/* Voice messages */
+.voice-record-button{background:#eef3ff!important;color:#2864e8!important;border:1px solid #dce7ff!important}
+.voice-stop-button{background:#d94b59!important;color:#fff!important}
+.voice-recording-status{display:flex;align-items:center;gap:8px;flex:1;color:#c33f4d;font-size:12px;font-weight:750;padding-left:8px}
+.voice-recording-dot{width:9px;height:9px;border-radius:50%;background:#dc4b58;box-shadow:0 0 0 4px #dc4b581c;animation:voice-pulse 1.2s infinite}
+@keyframes voice-pulse{50%{opacity:.35}}
+.voice-message-player{display:flex;align-items:center;gap:7px;min-width:min(260px,65vw);max-width:100%}
+.voice-message-player audio{width:min(245px,52vw);height:34px}
+.voice-message-player>span{font-size:10px;color:inherit}
+.voice-message-player small{font-size:9px;white-space:nowrap;opacity:.75}
+.voice-speed-button{border:1px solid #dce6f8;border-radius:7px;background:#fff;color:#3569d1;padding:5px 7px;font-size:10px;font-weight:750}
+.message-bubble.mine .voice-speed-button{background:#fff;color:#3569d1}
+.dark-mode .voice-record-button{background:#243957!important;color:#9dbbff!important;border-color:#3b5275!important}
+.dark-mode .voice-message-player .voice-speed-button{background:#20334f;color:#b9d0ff;border-color:#405778}
