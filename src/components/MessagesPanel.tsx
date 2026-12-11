@@ -8,7 +8,7 @@ import {
 } from "../lib/messaging";
 
 type Person = { id: string; username: string | null; display_name: string; avatar_url: string | null };
-type MessagesPanelProps = { onlineUserIds: string[] };
+type MessagesPanelProps = { onlineUserIds: string[]; onOpenProfile: (personId: string) => void };
 
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "G";
@@ -129,7 +129,7 @@ function MessageFileBubble({ message, onPreview }: { message: Message; onPreview
   </div>;
 }
 
-export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
+export default function MessagesPanel({ onlineUserIds, onOpenProfile }: MessagesPanelProps) {
   const [userId, setUserId] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -137,8 +137,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [draft, setDraft] = useState("");
   const [selectedAttachment, setSelectedAttachment] = useState<File | null>(null);
   const [search, setSearch] = useState("");
-  const [messageSearchOpen, setMessageSearchOpen] = useState(false);
-  const [messageSearch, setMessageSearch] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -417,14 +416,6 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
 
   const displayName = (person?: Person | null) =>
     person?.display_name || person?.username || "Grootplus member";
-  const visibleMessages = messageSearch.trim()
-    ? messages.filter((message) => {
-        const term = messageSearch.trim().toLocaleLowerCase();
-        const searchable = [message.body, message.file_name, message.message_type].filter(Boolean).join(" ").toLocaleLowerCase();
-        return searchable.includes(term);
-      })
-    : messages;
-
   return <section className="messages-card">
     {error && <div className="messages-error" role="alert">{error}</div>}
     {loading ? <div className="messages-loading">Loading your conversations…</div> : !userId ? (
@@ -449,7 +440,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             const isOnline = Boolean(other && onlineUserIds.includes(other.user_id));
             const label = conversation.title || displayName(person);
             const latest = conversation.latest_message;
-            return <button key={conversation.id} className={"conversation-item" + (selectedId === conversation.id ? " active" : "")} onClick={() => { setSelectedId(conversation.id); setActionId(""); }}>
+            return <button key={conversation.id} className={"conversation-item" + (selectedId === conversation.id ? " active" : "")} onClick={() => { setSelectedId(conversation.id); setActionId(""); setSettingsOpen(false); }}>
               <PersonAvatar person={person} online={isOnline}/>
               <span className="conversation-copy">
                 <span className="conversation-topline"><strong>{label}</strong><time>{shortTime(latest?.created_at || conversation.updated_at)}</time></span>
@@ -465,13 +456,21 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
           <header className="messages-thread-header">
             <button className="messages-back" onClick={() => setSelectedId("")} aria-label="Back to chats"><ArrowLeft size={18}/></button>
             <PersonAvatar person={otherPerson} online={otherIsOnline}/>
-            <div className="messages-thread-person"><strong>{selected.title || displayName(otherPerson)}</strong><span>{selected.is_group ? "Group conversation" : otherIsOnline ? "Active now" : lastSeenPulse ? "Offline" : `Last seen ${lastSeenLabel}`}</span></div>
-            <button className="messages-more" aria-label="Search this conversation" onClick={() => { setMessageSearchOpen((open) => !open); setMessageSearch(""); }}><Search size={18}/></button>
-            <button className="messages-more" aria-label="Conversation options" onClick={() => setError("Conversation settings will be added in a later messaging update.")}><MoreHorizontal size={20}/></button>
+            <button type="button" className="messages-thread-profile" onClick={() => otherPerson?.id && onOpenProfile(otherPerson.id)} disabled={!otherPerson?.id}>
+              <strong>{selected.title || displayName(otherPerson)}</strong>
+              <span>{selected.is_group ? "Group conversation" : otherIsOnline ? "Active now" : lastSeenPulse ? "Offline" : `Last seen ${lastSeenLabel}`}</span>
+            </button>
+            <button className="messages-more" aria-label="Conversation settings" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((open) => !open)}><MoreHorizontal size={20}/></button>
           </header>
-          {messageSearchOpen && <div className="message-search-bar"><Search size={16}/><input autoFocus value={messageSearch} onChange={(event) => setMessageSearch(event.target.value)} placeholder="Search messages…" aria-label="Search messages"/><span>{messageSearch.trim() ? `${visibleMessages.length} found` : "In this chat"}</span><button type="button" onClick={() => { setMessageSearchOpen(false); setMessageSearch(""); }} aria-label="Close message search"><X size={16}/></button></div>}
+          {settingsOpen && <section className="conversation-settings-panel" aria-label="Conversation settings">
+            <div className="conversation-settings-heading"><div><strong>Conversation settings</strong><span>{selected.is_group ? "Group conversation" : "Private conversation"}</span></div><button type="button" onClick={() => setSettingsOpen(false)} aria-label="Close conversation settings"><X size={17}/></button></div>
+            <div className="conversation-settings-person"><PersonAvatar person={otherPerson} online={otherIsOnline}/><div><strong>{displayName(otherPerson)}</strong><span>{otherPerson?.username ? `@${otherPerson.username}` : "Grootplus member"}</span></div><small>{otherIsOnline ? "Active now" : "Offline"}</small></div>
+            <button type="button" className="conversation-settings-profile" disabled={!otherPerson?.id} onClick={() => { if (otherPerson?.id) onOpenProfile(otherPerson.id); setSettingsOpen(false); }}>View profile</button>
+            <div className="conversation-settings-note"><span>Privacy</span><p>Messages in this conversation are visible to its participants.</p></div>
+            {selected.is_group && <div className="conversation-settings-note"><span>Participants</span><p>{selected.conversation_members.length} members</p></div>}
+          </section>}
           <div className="messages-thread-body">
-            {visibleMessages.map((message) => {
+            {messages.map((message) => {
               const mine = message.sender_id === userId;
               const quotedMessage = message.reply_to_message_id ? messages.find((item) => item.id === message.reply_to_message_id) : null;
               const canEdit = mine && !message.deleted_at && Date.now() - new Date(message.created_at).getTime() <= 15 * 60 * 1000;
@@ -507,7 +506,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                 </div>
               </div>;
             })}
-            {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}{messages.length > 0 && visibleMessages.length === 0 && <div className="messages-thread-empty"><Search size={24}/><strong>No matching messages</strong><span>Try another word or phrase.</span></div>}
+            {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}
           </div>
           {replyTarget && <div className="message-reply-composer-preview"><div><strong>Replying to {replyTarget.sender_id === userId ? "yourself" : displayName(otherPerson)}</strong><span>{replyTarget.deleted_at ? "This message was deleted" : replyTarget.message_type === "voice" ? "Voice message" : replyTarget.message_type === "image" ? "Photo" : replyTarget.message_type === "video" ? "Video" : replyTarget.body}</span></div><button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
           {selectedAttachment && <div className="message-attachment-preview">
