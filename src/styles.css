@@ -1214,3 +1214,15 @@ body{font-size:16px}
 .dark-mode .messages-composer .message-attach-button,
 .dark-mode .messages-composer .voice-record-button{color:#9dbbff!important}
 .dark-mode .messages-composer .message-file-attach-button{color:#dce5f5!important}
+
+
+/* In-chat PDF preview */
+.message-file-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.message-file-preview{border:1px solid #d8e2f1;border-radius:7px;padding:6px 8px;background:transparent;color:inherit;font-size:9px;font-weight:750}
+.message-document-viewer{position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;background:#101827}
+.message-document-viewer header{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;color:#fff;border-bottom:1px solid #ffffff25}
+.message-document-viewer header strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.message-document-viewer header a{color:#fff;text-decoration:none;font-size:11px;font-weight:700}
+.message-document-viewer header button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff1c;color:#fff}
+.message-document-viewer iframe{width:100%;height:calc(100% - 56px);border:0;background:#fff}
+.dark-mode .message-file-preview{border-color:#526987;color:#c5d7f5}
