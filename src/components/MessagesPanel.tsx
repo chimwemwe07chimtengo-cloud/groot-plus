@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, MessageCircle, Mic, MoreHorizontal, Pencil, Reply, Search, Send, Square, Trash2, X } from "lucide-react";
+import { ArrowLeft, MessageCircle, Mic, MoreHorizontal, Paperclip, Pencil, Reply, Search, Send, Square, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
-  addMessageReaction, getMessageReactions, getMyConversations, getVoiceMessageUrl, markConversationRead, removeMessageReaction, sendMessage, sendVoiceMessage, subscribeToConversation,
+  addMessageReaction, getMessageReactions, getMyConversations, getMessageMediaUrl, getVoiceMessageUrl, markConversationRead, removeMessageReaction, sendMediaMessage, sendMessage, sendVoiceMessage, subscribeToConversation,
   type Conversation, type Message,
 } from "../lib/messaging";
 
@@ -73,6 +73,34 @@ function VoiceMessageBubble({ message }: { message: Message }) {
   </div>;
 }
 
+function MessageMediaBubble({ message, onOpen }: { message: Message; onOpen: (url: string) => void }) {
+  const [url, setUrl] = useState("");
+  const [mediaError, setMediaError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!message.media_path) return;
+    void getMessageMediaUrl(message.media_path).then((signedUrl) => {
+      if (active) setUrl(signedUrl);
+    }).catch((err) => {
+      if (active) setMediaError(err instanceof Error ? err.message : "Media could not be loaded.");
+    });
+    return () => { active = false; };
+  }, [message.media_path]);
+
+  if (mediaError) return <span className="message-media-error">{mediaError}</span>;
+  if (!url) return <span className="message-media-loading">Loading {message.message_type === "image" ? "photo" : "video"}…</span>;
+  if (message.message_type === "image") {
+    return <button type="button" className="message-media-image-button" onClick={() => onOpen(url)} aria-label="Open photo">
+      <img className="message-media-image" src={url} alt="Shared photo" loading="lazy"/>
+    </button>;
+  }
+  return <div className="message-media-video-wrap">
+    <video className="message-media-video" src={url} controls playsInline preload="metadata"/>
+    <button type="button" className="message-media-open-button" onClick={() => onOpen(url)}>Open video</button>
+  </div>;
+}
+
 export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [userId, setUserId] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -89,6 +117,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [editDraft, setEditDraft] = useState("");
   const [replyTarget, setReplyTarget] = useState<Message | null>(null);
   const [recording, setRecording] = useState(false);
+  const [mediaViewer, setMediaViewer] = useState<{ url: string; type: "image" | "video" } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [reactions, setReactions] = useState<import("../lib/messaging").MessageReaction[]>([]);
   const [revealedReadId, setRevealedReadId] = useState("");
   const [receiptFlash, setReceiptFlash] = useState<{ id: string; text: string } | null>(null);
@@ -233,6 +263,22 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Message could not be sent.");
     } finally { setBusy(false); }
+  }
+
+  async function handleMediaSelection(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !selectedId || busy) return;
+    setBusy(true); setError("");
+    try {
+      await sendMediaMessage(selectedId, file);
+      await refreshMessages(selectedId);
+      await refreshConversations();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Media could not be sent.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveEdit(message: Message) {
@@ -392,10 +438,14 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
               return <div key={message.id} id={`message-${message.id}`} className={"message-row" + (mine ? " mine" : "")}>
                 <div className="message-bubble-wrap">
                   <div className="message-press-area" onClick={() => revealReadStatus(message)} onContextMenu={(event) => { event.preventDefault(); setActionId(actionId === message.id ? "" : message.id); }}>
-                    {quotedMessage && <button type="button" className="message-reply-quote" onClick={(event) => { event.stopPropagation(); document.getElementById(`message-${quotedMessage.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><strong>{quotedMessage.sender_id === userId ? "You" : displayName(otherPerson)}</strong><span>{quotedMessage.deleted_at ? "This message was deleted" : quotedMessage.message_type === "voice" ? "Voice message" : quotedMessage.body}</span></button>}
-                    {message.message_type === "voice" && !message.deleted_at
-                      ? <div className={"message-bubble voice-message-bubble " + (mine ? "mine" : "theirs")}><VoiceMessageBubble message={message}/></div>
-                      : <div className={"message-bubble " + (mine ? "mine" : "theirs") + (message.deleted_at ? " deleted" : "")}>{message.deleted_at ? <em>This message was deleted</em> : message.body}</div>}
+                    {quotedMessage && <button type="button" className="message-reply-quote" onClick={(event) => { event.stopPropagation(); document.getElementById(`message-${quotedMessage.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><strong>{quotedMessage.sender_id === userId ? "You" : displayName(otherPerson)}</strong><span>{quotedMessage.deleted_at ? "This message was deleted" : quotedMessage.message_type === "voice" ? "Voice message" : quotedMessage.message_type === "image" ? "Photo" : quotedMessage.message_type === "video" ? "Video" : quotedMessage.body}</span></button>}
+                    {message.deleted_at
+                      ? <div className={"message-bubble " + (mine ? "mine" : "theirs") + " deleted"}><em>This message was deleted</em></div>
+                      : message.message_type === "voice"
+                        ? <div className={"message-bubble voice-message-bubble " + (mine ? "mine" : "theirs")}><VoiceMessageBubble message={message}/></div>
+                        : message.message_type === "image" || message.message_type === "video"
+                          ? <div className={"message-bubble message-media-bubble " + (mine ? "mine" : "theirs")}><MessageMediaBubble message={message} onOpen={(url) => setMediaViewer({ url, type: message.message_type as "image" | "video" })}/></div>
+                          : <div className={"message-bubble " + (mine ? "mine" : "theirs")}>{message.body}</div>}
                     {reactions.filter((item) => item.message_id === message.id).length > 0 && <div className="message-reaction-chips">
                       {Array.from(new Set(reactions.filter((item) => item.message_id === message.id).map((item) => item.emoji))).map((emoji) => {
                         const group = reactions.filter((item) => item.message_id === message.id && item.emoji === emoji);
@@ -417,14 +467,22 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             })}
             {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}
           </div>
-          {replyTarget && <div className="message-reply-composer-preview"><div><strong>Replying to {replyTarget.sender_id === userId ? "yourself" : displayName(otherPerson)}</strong><span>{replyTarget.deleted_at ? "This message was deleted" : replyTarget.message_type === "voice" ? "Voice message" : replyTarget.body}</span></div><button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
+          {replyTarget && <div className="message-reply-composer-preview"><div><strong>Replying to {replyTarget.sender_id === userId ? "yourself" : displayName(otherPerson)}</strong><span>{replyTarget.deleted_at ? "This message was deleted" : replyTarget.message_type === "voice" ? "Voice message" : replyTarget.message_type === "image" ? "Photo" : replyTarget.message_type === "video" ? "Video" : replyTarget.body}</span></div><button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
           <form className="messages-composer" onSubmit={submitMessage}>
+            <input ref={fileInputRef} className="message-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={handleMediaSelection} aria-label="Choose a photo or video"/>
             {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
+            {!recording && <button type="button" className="message-attach-button" onClick={() => fileInputRef.current?.click()} disabled={busy} aria-label="Attach photo or video"><Paperclip size={17}/></button>}
             {recording
               ? <button type="button" className="voice-stop-button" onClick={stopVoiceRecording} aria-label="Stop and send voice message"><Square size={16}/></button>
               : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
             {!recording && <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button>}
           </form>
+          {mediaViewer && <div className="message-media-lightbox" role="dialog" aria-modal="true" aria-label="Shared media viewer" onClick={() => setMediaViewer(null)}>
+            <button type="button" className="message-media-close" onClick={() => setMediaViewer(null)} aria-label="Close media viewer"><X size={22}/></button>
+            <div className="message-media-lightbox-content" onClick={(event) => event.stopPropagation()}>
+              {mediaViewer.type === "image" ? <img src={mediaViewer.url} alt="Shared photo"/> : <video src={mediaViewer.url} controls autoPlay playsInline/>}
+            </div>
+          </div>}
         </> : <div className="messages-thread-placeholder"><MessageCircle size={34}/><strong>Your conversations, all in one place</strong><span>Choose a chat or search for someone to message.</span></div>}
       </section>
     </div>}
