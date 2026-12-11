@@ -1,4 +1,4 @@
--- Private photo and video sharing in Grootplus conversations.
+-- Private photo and video sharing in Grootplus conversations (Supabase Free Plan limits).
 -- Run after the voice-message and reply migrations.
 
 alter table public.messages
@@ -46,7 +46,7 @@ alter table public.messages
       and media_path is not null
       and duration_seconds is null
       and media_mime_type in ('video/mp4', 'video/webm', 'video/quicktime')
-      and media_size_bytes between 1 and 1073741824
+      and media_size_bytes between 1 and 52428800
     )
   );
 
