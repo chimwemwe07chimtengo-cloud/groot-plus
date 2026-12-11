@@ -135,6 +135,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [selectedId, setSelectedId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [selectedAttachment, setSelectedAttachment] = useState<File | null>(null);
   const [search, setSearch] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
@@ -280,10 +281,16 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
 
   async function submitMessage(event: React.FormEvent) {
     event.preventDefault();
-    if (!draft.trim() || !selectedId || busy) return;
+    if ((!draft.trim() && !selectedAttachment) || !selectedId || busy) return;
     setBusy(true); setError("");
     try {
-      await sendMessage(selectedId, draft.trim(), replyTarget?.id ?? null);
+      if (selectedAttachment) {
+        const file = selectedAttachment;
+        if (file.type.startsWith("image/") || file.type.startsWith("video/")) await sendMediaMessage(selectedId, file);
+        else await sendDocumentMessage(selectedId, file);
+        setSelectedAttachment(null);
+      }
+      if (draft.trim()) await sendMessage(selectedId, draft.trim(), replyTarget?.id ?? null);
       setDraft("");
       setReplyTarget(null);
       await refreshMessages(selectedId);
@@ -297,17 +304,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !selectedId || busy) return;
-    setBusy(true); setError("");
-    try {
-      if (file.type.startsWith("image/") || file.type.startsWith("video/")) await sendMediaMessage(selectedId, file);
-      else await sendDocumentMessage(selectedId, file);
-      await refreshMessages(selectedId);
-      await refreshConversations();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Media could not be sent.");
-    } finally {
-      setBusy(false);
-    }
+    setSelectedAttachment(file);
+    setError("");
   }
 
   async function saveEdit(message: Message) {
@@ -499,6 +497,11 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}
           </div>
           {replyTarget && <div className="message-reply-composer-preview"><div><strong>Replying to {replyTarget.sender_id === userId ? "yourself" : displayName(otherPerson)}</strong><span>{replyTarget.deleted_at ? "This message was deleted" : replyTarget.message_type === "voice" ? "Voice message" : replyTarget.message_type === "image" ? "Photo" : replyTarget.message_type === "video" ? "Video" : replyTarget.body}</span></div><button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
+          {selectedAttachment && <div className="message-attachment-preview">
+            <span className="message-attachment-preview-icon"><FileText size={17}/></span>
+            <span className="message-attachment-preview-copy"><strong>{selectedAttachment.name}</strong><small>{formatFileSize(selectedAttachment.size)} · Ready to send</small></span>
+            <button type="button" onClick={() => setSelectedAttachment(null)} aria-label="Remove attachment" disabled={busy}><X size={17}/></button>
+          </div>}
           <form className="messages-composer" onSubmit={submitMessage}>
             <input ref={fileInputRef} className="message-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf" onChange={handleAttachmentSelection} aria-label="Choose a photo, video or document"/>
             {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
@@ -506,7 +509,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             {recording
               ? <button type="button" className="voice-stop-button" onClick={stopVoiceRecording} aria-label="Stop and send voice message"><Square size={16}/></button>
               : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
-            {!recording && <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button>}
+            {!recording && <button type="submit" disabled={busy || (!draft.trim() && !selectedAttachment)} aria-label={selectedAttachment ? "Send attachment" : "Send message"}><Send size={17}/></button>}
           </form>
           {mediaViewer && <div className="message-media-lightbox" role="dialog" aria-modal="true" aria-label="Shared media viewer" onClick={() => setMediaViewer(null)}>
             <button type="button" className="message-media-close" onClick={() => setMediaViewer(null)} aria-label="Close media viewer"><X size={22}/></button>
