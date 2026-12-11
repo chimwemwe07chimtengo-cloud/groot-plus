@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, MessageCircle, Mic, MoreHorizontal, Pencil, Search, Send, Square, Trash2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, Mic, MoreHorizontal, Pencil, Search, Send, Square, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
@@ -90,7 +90,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [recording, setRecording] = useState(false);
   const [reactions, setReactions] = useState<import("../lib/messaging").MessageReaction[]>([]);
   const [revealedReadId, setRevealedReadId] = useState("");
-  const [transientStatus, setTransientStatus] = useState("");
+  const [receiptFlash, setReceiptFlash] = useState<{ id: string; text: string } | null>(null);
   const [lastSeenPulse, setLastSeenPulse] = useState(true);
   const recordingLimitRef = useRef<number | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -104,7 +104,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   );
   const otherPerson = otherMembers[0]?.profile ?? null;
   const otherIsOnline = otherMembers.some((member) => onlineUserIds.includes(member.user_id));
-  const otherLastSeen = otherMembers.map((member) => member.last_read_at).filter(Boolean).sort().at(-1) ?? null;
+  const seenValues = otherMembers.map((member) => member.last_read_at).filter((value): value is string => Boolean(value)).sort();
+  const otherLastSeen = seenValues[seenValues.length - 1] ?? null;
   const lastSeenLabel = otherLastSeen ? new Date(otherLastSeen).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Not available";
 
   const refreshConversations = useCallback(async () => {
@@ -160,6 +161,23 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     });
     return () => { active = false; unsubscribe(); };
   }, [selectedId, refreshMessages, refreshConversations]);
+
+  useEffect(() => {
+    if (!selectedId || messages.length === 0) return;
+    const newestMine = [...messages].reverse().find((message) => message.sender_id === userId && !message.deleted_at);
+    if (!newestMine) return;
+    const isSeen = otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(newestMine.created_at).getTime());
+    setReceiptFlash({ id: newestMine.id, text: "Sent" });
+    const sentTimer = window.setTimeout(() => {
+      if (isSeen) {
+        setReceiptFlash({ id: newestMine.id, text: "Seen" });
+        window.setTimeout(() => setReceiptFlash((current) => current?.id === newestMine.id ? null : current), 500);
+      } else {
+        setReceiptFlash((current) => current?.id === newestMine.id ? null : current);
+      }
+    }, 500);
+    return () => window.clearTimeout(sentTimer);
+  }, [selectedId, messages, userId, otherMembers]);
 
   useEffect(() => {
     let active = true;
@@ -373,7 +391,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                       })}
                     </div>}
                   </div>
-                  <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && revealedReadId === message.id && otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) && <span className="message-receipt-seen">Seen</span>}</div>
+                  <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && revealedReadId === message.id && otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) && <span className="message-receipt-seen">Seen</span>}{mine && receiptFlash?.id === message.id && <span className="message-receipt-flash">{receiptFlash.text}</span>}</div>
                   {actionId === message.id && !message.deleted_at && <div className="message-actions message-action-menu">
                     <div className="message-quick-reactions">{["❤️", "😂", "😮", "😢", "👍", "🔥"].map((emoji) => <button key={emoji} type="button" onClick={() => { void toggleReaction(message.id, emoji); setActionId(""); }}>{emoji}</button>)}</div>
                     {mine && canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
