@@ -1188,3 +1188,10 @@ body{font-size:16px}
 .dark-mode .message-attachment-preview-copy strong{color:#e8eef9}
 .dark-mode .message-attachment-preview-copy small{color:#a7b5ca}
 .dark-mode .message-attachment-preview button{background:#263650;color:#dce6f5}
+
+
+/* Distinct media and document controls in the chat composer */
+.messages-composer .message-attach-button{width:36px;flex:0 0 36px;height:36px}
+.messages-composer .message-file-attach-button{background:#f0f2f6!important;color:#52627c!important;border:1px solid #e1e6ee!important}
+.dark-mode .messages-composer .message-file-attach-button{background:#263650!important;color:#dce6f5!important;border-color:#405675!important}
+@media(max-width:420px){.messages-composer{gap:6px;padding:9px}.messages-composer .message-attach-button{width:33px;flex-basis:33px;height:36px}.messages-composer button.voice-record-button,.messages-composer button[type="submit"]{width:36px;flex-basis:36px;height:36px}}
