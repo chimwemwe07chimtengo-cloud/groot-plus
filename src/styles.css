@@ -1175,3 +1175,16 @@ body{font-size:16px}
 .message-file-bubble.theirs .message-file-icon{background:#eaf1ff;color:#2864e8}
 .dark-mode .message-file-bubble.theirs .message-file-icon{background:#243957;color:#a9c5ff}
 .dark-mode .message-file-bubble.theirs .message-file-download{border-color:#526987;color:#a9c5ff}
+
+
+/* Staged attachment preview in the message composer */
+.message-attachment-preview{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line,#e9edf4);background:#f7f9fc}
+.message-attachment-preview-icon{width:34px;height:36px;flex:0 0 34px;display:grid;place-items:center;border-radius:8px;background:#eaf1ff;color:#2864e8}
+.message-attachment-preview-copy{display:grid;gap:3px;min-width:0;flex:1}
+.message-attachment-preview-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#293851}
+.message-attachment-preview-copy small{font-size:9px;color:#718099}
+.message-attachment-preview button{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;display:grid;place-items:center;background:#e9eef7;color:#52627c}
+.dark-mode .message-attachment-preview{background:#111c2e;border-color:#2b3a52}
+.dark-mode .message-attachment-preview-copy strong{color:#e8eef9}
+.dark-mode .message-attachment-preview-copy small{color:#a7b5ca}
+.dark-mode .message-attachment-preview button{background:#263650;color:#dce6f5}
