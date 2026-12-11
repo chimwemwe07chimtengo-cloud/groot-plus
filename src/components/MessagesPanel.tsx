@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, FileText, MessageCircle, Mic, MoreHorizontal, Paperclip, Pencil, Reply, Search, Send, Square, Trash2, X } from "lucide-react";
+import { ArrowLeft, FileText, ImagePlus, MessageCircle, Mic, MoreHorizontal, Pencil, Reply, Search, Send, Square, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
@@ -147,7 +147,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [replyTarget, setReplyTarget] = useState<Message | null>(null);
   const [recording, setRecording] = useState(false);
   const [mediaViewer, setMediaViewer] = useState<{ url: string; type: "image" | "video" } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaInputRef = useRef<HTMLInputElement>(null);
+  const documentInputRef = useRef<HTMLInputElement>(null);
   const [reactions, setReactions] = useState<import("../lib/messaging").MessageReaction[]>([]);
   const [revealedReadId, setRevealedReadId] = useState("");
   const [receiptFlash, setReceiptFlash] = useState<{ id: string; text: string } | null>(null);
@@ -503,9 +504,13 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             <button type="button" onClick={() => setSelectedAttachment(null)} aria-label="Remove attachment" disabled={busy}><X size={17}/></button>
           </div>}
           <form className="messages-composer" onSubmit={submitMessage}>
-            <input ref={fileInputRef} className="message-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf" onChange={handleAttachmentSelection} aria-label="Choose a photo, video or document"/>
-            {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
-            {!recording && <button type="button" className="message-attach-button" onClick={() => fileInputRef.current?.click()} disabled={busy} aria-label="Attach photo, video or document"><Paperclip size={17}/></button>}
+            <input ref={mediaInputRef} className="message-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={handleAttachmentSelection} aria-label="Choose a photo or video"/>
+            <input ref={documentInputRef} className="message-media-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf" onChange={handleAttachmentSelection} aria-label="Choose a document"/>
+            {!recording && <>
+              <button type="button" className="message-attach-button" onClick={() => mediaInputRef.current?.click()} disabled={busy} aria-label="Attach photo or video"><ImagePlus size={18}/></button>
+              <button type="button" className="message-attach-button message-file-attach-button" onClick={() => documentInputRef.current?.click()} disabled={busy} aria-label="Attach file"><FileText size={17}/></button>
+            </>}
+            {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/ >}
             {recording
               ? <button type="button" className="voice-stop-button" onClick={stopVoiceRecording} aria-label="Stop and send voice message"><Square size={16}/></button>
               : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
