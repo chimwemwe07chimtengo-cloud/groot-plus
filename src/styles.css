@@ -1140,3 +1140,24 @@ body{font-size:16px}
 .dark-mode .message-reply-quote strong,.dark-mode .message-reply-composer-preview strong{color:#9bbaff}
 .dark-mode .message-reply-composer-preview{background:#152238;border-color:#2b3a52}
 .dark-mode .message-reply-composer-preview span{color:#a9b7cb}
+
+
+/* Photo and video messages */
+.message-media-input{display:none!important}
+.messages-composer .message-attach-button{background:#eef3ff!important;color:#2864e8!important;border:1px solid #dce7ff!important}
+.message-media-bubble{padding:5px!important;overflow:hidden}
+.message-media-bubble.mine{background:#2864e8}
+.message-media-bubble.theirs{background:#fff}
+.message-media-image-button{display:block;max-width:min(280px,68vw);padding:0;border:0;border-radius:11px;overflow:hidden;background:transparent;cursor:zoom-in}
+.message-media-image{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:10px}
+.message-media-video-wrap{display:grid;gap:6px;width:min(300px,70vw)}
+.message-media-video{display:block;width:100%;max-height:360px;border-radius:10px;background:#101828}
+.message-media-open-button{justify-self:start;border:0;border-radius:7px;padding:5px 9px;background:#ffffff26;color:inherit;font-size:10px;font-weight:700}
+.message-media-loading,.message-media-error{display:block;padding:18px 12px;font-size:10px;color:inherit;opacity:.8}
+.message-media-lightbox{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:48px 16px 20px;background:#080d18ed}
+.message-media-close{position:absolute;top:14px;right:14px;width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff20;color:#fff}
+.message-media-lightbox-content{display:grid;place-items:center;width:100%;height:100%;min-height:0}
+.message-media-lightbox-content img,.message-media-lightbox-content video{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.message-media-lightbox-content video{width:min(100%,1000px);background:#000}
+.dark-mode .messages-composer .message-attach-button{background:#243957!important;color:#9dbbff!important;border-color:#3b5275!important}
+.dark-mode .message-media-bubble.theirs{background:#263650}
