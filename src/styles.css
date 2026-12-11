@@ -1196,7 +1196,21 @@ body{font-size:16px}
 .dark-mode .messages-composer .message-file-attach-button{background:#263650!important;color:#dce6f5!important;border-color:#405675!important}
 @media(max-width:420px){.messages-composer{gap:6px;padding:9px}.messages-composer .message-attach-button{width:33px;flex-basis:33px;height:36px}.messages-composer button.voice-record-button,.messages-composer button[type="submit"]{width:36px;flex-basis:36px;height:36px}}
 
-/* Keep attachment and voice controls square-cornered; message field and send stay unchanged. */
+/* Plain attachment and voice icons: no circle, box, fill, or border. Keep input and send styling unchanged. */
 .messages-composer .message-attach-button,
 .messages-composer .voice-record-button,
-.messages-composer .voice-stop-button{border-radius:9px!important}
+.messages-composer .voice-stop-button{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.messages-composer .message-attach-button{color:#2864e8!important}
+.messages-composer .message-file-attach-button{color:#52627c!important}
+.messages-composer .voice-record-button{color:#2864e8!important}
+.dark-mode .messages-composer .message-attach-button,
+.dark-mode .messages-composer .message-file-attach-button,
+.dark-mode .messages-composer .voice-record-button{background:transparent!important;border:0!important}
+.dark-mode .messages-composer .message-attach-button,
+.dark-mode .messages-composer .voice-record-button{color:#9dbbff!important}
+.dark-mode .messages-composer .message-file-attach-button{color:#dce5f5!important}
