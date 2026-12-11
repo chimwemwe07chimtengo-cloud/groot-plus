@@ -510,7 +510,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
               <button type="button" className="message-attach-button" onClick={() => mediaInputRef.current?.click()} disabled={busy} aria-label="Attach photo or video"><ImagePlus size={18}/></button>
               <button type="button" className="message-attach-button message-file-attach-button" onClick={() => documentInputRef.current?.click()} disabled={busy} aria-label="Attach file"><FileText size={17}/></button>
             </>}
-            {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/ >}
+            {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
             {recording
               ? <button type="button" className="voice-stop-button" onClick={stopVoiceRecording} aria-label="Stop and send voice message"><Square size={16}/></button>
               : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
