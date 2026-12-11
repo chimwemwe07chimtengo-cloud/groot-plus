@@ -115,6 +115,7 @@ function App() {
   const [showLiveSetup, setShowLiveSetup] = useState(false);
   const [profileTab, setProfileTab] = useState("Posts");
   const [selectedProfileId, setSelectedProfileId] = useState("horizon");
+  const [remoteProfile, setRemoteProfile] = useState<DemoAccount | null>(null);
   const [settingsTab, setSettingsTab] = useState("Account");
   const [jobDraft, setJobDraft] = useState({ title: "", company: "", location: "Blantyre", type: "Full-time", description: "" });
   const [postedJobs, setPostedJobs] = useState<typeof demoJobs>([]);
@@ -220,7 +221,24 @@ function App() {
   }, []);
 
   const account = signedInAccount || demoAccounts.find(item => item.id === activeAccountId) || demoAccounts[0];
-  const profileAccount = selectedProfileId === account.id ? account : demoAccounts.find(item => item.id === selectedProfileId) || account;
+  const profileAccount = selectedProfileId === account.id ? account : demoAccounts.find(item => item.id === selectedProfileId) || remoteProfile || account;
+
+  useEffect(() => {
+    if (!supabase || !selectedProfileId || selectedProfileId === account.id || demoAccounts.some(item => item.id === selectedProfileId)) {
+      setRemoteProfile(null);
+      return;
+    }
+    let active = true;
+    void supabase.from("profiles").select("id,username,display_name,bio").eq("id", selectedProfileId).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error || !data) { setRemoteProfile(null); return; }
+        const name = data.display_name || data.username || "Grootplus member";
+        const initials = name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase() || "G";
+        setRemoteProfile({ id: data.id, name, handle: "@" + (data.username || "member"), initials, role: "Grootplus member", color: "blue", verification: "none", bio: data.bio || "", region: "Malawi" });
+      });
+    return () => { active = false; };
+  }, [selectedProfileId, account.id]);
   const prices = regionalPrices[region];
   const suggestedPrice = prices[priceTier];
   const displayedPrice = annual ? Number((Number(suggestedPrice) * 10).toFixed(2)) : suggestedPrice;
@@ -367,7 +385,7 @@ function App() {
 
           {section === "People" && <PeoplePanel/>}
 
-          {section === "Messages" && <MessagesPanel onlineUserIds={onlineUserIds}/>}
+          {section === "Messages" && <MessagesPanel onlineUserIds={onlineUserIds} onOpenProfile={(profileId) => { setSelectedProfileId(profileId); setProfileTab("Posts"); choose("Profile"); }}/>}
 
           {section === "Communities" && <div className="community-grid">{["Groot Creators Circle","Groot Learning Grove","Groot Builders Network"].map((name,index) => <article className="community-card" key={name}><div className="community-large-icon">{["✳","⌘","◎"][index]}</div><span className="community-card-type">Fictional demo community</span><h3>{name}</h3><p>A welcoming space to exchange ideas, learn together and support creative projects.</p><div className="community-card-foot"><span><Users size={13}/> Sample community</span><button className="outline-button compact" onClick={() => setJoined(current => current.includes(name) ? current.filter(item => item !== name) : [...current,name])}>{joined.includes(name) ? "Joined" : "Join"}</button></div></article>)}</div>}
 
