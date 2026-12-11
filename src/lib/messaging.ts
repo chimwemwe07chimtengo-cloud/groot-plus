@@ -84,7 +84,7 @@ export async function getMyConversations(): Promise<Conversation[]> {
 export async function getConversationMessages(conversationId: string): Promise<Message[]> {
   const { data, error } = await client()
     .from("messages")
-    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at")
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
   if (error) throw error;
