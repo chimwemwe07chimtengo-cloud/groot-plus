@@ -176,8 +176,8 @@ export async function sendVoiceMessage(conversationId: string, audio: Blob, dura
 }
 
 const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 1024 * 1024 * 1024;
-const MAX_DOCUMENT_BYTES = 500 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 
 const DOCUMENT_TYPES: Record<string, string> = {
   "application/pdf": "pdf",
@@ -240,7 +240,7 @@ export async function sendMediaMessage(conversationId: string, file: File): Prom
   const isVideo = file.type.startsWith("video/");
   if (!isImage && !isVideo) throw new Error("Choose an image or video file.");
   const maxBytes = isImage ? MAX_PHOTO_BYTES : MAX_VIDEO_BYTES;
-  if (file.size > maxBytes) throw new Error(isImage ? "Photos must be 20 MB or smaller." : "Videos must be 1 GB or smaller.");
+  if (file.size > maxBytes) throw new Error(isImage ? "Photos must be 20 MB or smaller." : "Videos must be 50 MB or smaller on the current plan.");
 
   const allowedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
   const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
@@ -281,7 +281,7 @@ export async function sendDocumentMessage(conversationId: string, file: File): P
   const expectedExtension = DOCUMENT_TYPES[file.type];
   const acceptedMime = Boolean(expectedExtension && extension === expectedExtension);
   if (!acceptedMime) throw new Error("Supported documents: PDF, Word, Excel, CSV, PowerPoint, RTF and TXT.");
-  if (file.size === 0 || file.size > MAX_DOCUMENT_BYTES) throw new Error("Documents must be larger than 0 bytes and no larger than 500 MB.");
+  if (file.size === 0 || file.size > MAX_DOCUMENT_BYTES) throw new Error("Documents must be larger than 0 bytes and no larger than 50 MB on the current plan.");
 
   const path = `${conversationId}/${userData.user.id}/${crypto.randomUUID()}.${extension}`;
   const bucket = "message-files";
