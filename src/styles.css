@@ -1226,3 +1226,14 @@ body{font-size:16px}
 .message-document-viewer header button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff1c;color:#fff}
 .message-document-viewer iframe{width:100%;height:calc(100% - 56px);border:0;background:#fff}
 .dark-mode .message-file-preview{border-color:#526987;color:#c5d7f5}
+
+
+/* Search within an open conversation */
+.message-search-bar{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid var(--line,#e9edf4);background:var(--surface,#fff);color:#8492a8}
+.message-search-bar input{flex:1;min-width:0;height:34px;border:1px solid #e2e8f1;border-radius:18px;padding:0 12px;background:#f7f9fc;color:#293851;outline:0;font-size:11px}
+.message-search-bar input:focus{border-color:#9bb8f5}
+.message-search-bar>span{font-size:9px;white-space:nowrap}
+.message-search-bar>button{width:28px;height:28px;display:grid;place-items:center;border:0;background:transparent;color:#78869a}
+.dark-mode .message-search-bar{background:#182338;border-color:#2b3a52}
+.dark-mode .message-search-bar input{background:#111c2e;border-color:#33435d;color:#e8eef9}
+.dark-mode .message-search-bar>button{color:#a7b5ca}
