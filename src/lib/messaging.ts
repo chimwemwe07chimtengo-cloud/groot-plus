@@ -83,13 +83,26 @@ export async function getMyConversations(): Promise<Conversation[]> {
 }
 
 export async function getConversationMessages(conversationId: string): Promise<Message[]> {
-  const { data, error } = await client()
+  const db = client();
+  const withReplies = await db
     .from("messages")
     .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds,reply_to_message_id")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
-  if (error) throw error;
-  return (data ?? []) as Message[];
+
+  // Keep existing conversations readable while the additive reply migration is pending.
+  if (withReplies.error && (withReplies.error.code === "42703" || withReplies.error.code === "PGRST204")) {
+    const fallback = await db
+      .from("messages")
+      .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: true });
+    if (fallback.error) throw fallback.error;
+    return (fallback.data ?? []) as Message[];
+  }
+
+  if (withReplies.error) throw withReplies.error;
+  return (withReplies.data ?? []) as Message[];
 }
 
 export async function createConversation(participantIds: string[], title?: string): Promise<string> {
@@ -106,12 +119,23 @@ export async function sendMessage(conversationId: string, body: string, replyToM
   if (userError) throw userError;
   if (!userData.user) throw new Error("Sign in before sending a message.");
 
+  const insert = {
+    conversation_id: conversationId,
+    sender_id: userData.user.id,
+    body: body.trim(),
+    ...(replyToMessageId ? { reply_to_message_id: replyToMessageId } : {}),
+  };
   const { data, error } = await client()
     .from("messages")
-    .insert({ conversation_id: conversationId, sender_id: userData.user.id, body: body.trim(), reply_to_message_id: replyToMessageId ?? null })
-    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,reply_to_message_id")
+    .insert(insert)
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at")
     .single();
-  if (error) throw error;
+  if (error) {
+    if (replyToMessageId && (error.code === "42703" || error.code === "PGRST204")) {
+      throw new Error("Reply support is not enabled yet. Apply the latest Grootplus chat migration in Supabase first.");
+    }
+    throw error;
+  }
   return data as Message;
 }
 
