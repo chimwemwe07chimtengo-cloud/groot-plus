@@ -38,7 +38,7 @@ alter table public.messages
       and media_path is not null
       and duration_seconds is null
       and media_mime_type in ('image/jpeg', 'image/png', 'image/webp', 'image/gif')
-      and media_size_bytes between 1 and 10485760
+      and media_size_bytes between 1 and 20971520
     )
     or
     (
@@ -46,7 +46,7 @@ alter table public.messages
       and media_path is not null
       and duration_seconds is null
       and media_mime_type in ('video/mp4', 'video/webm', 'video/quicktime')
-      and media_size_bytes between 1 and 52428800
+      and media_size_bytes between 1 and 1073741824
     )
   );
 
@@ -55,7 +55,7 @@ values (
   'message-media',
   'message-media',
   false,
-  52428800,
+  1073741824,
   array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime']
 )
 on conflict (id) do update
