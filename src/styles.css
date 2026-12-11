@@ -1195,3 +1195,8 @@ body{font-size:16px}
 .messages-composer .message-file-attach-button{background:#f0f2f6!important;color:#52627c!important;border:1px solid #e1e6ee!important}
 .dark-mode .messages-composer .message-file-attach-button{background:#263650!important;color:#dce6f5!important;border-color:#405675!important}
 @media(max-width:420px){.messages-composer{gap:6px;padding:9px}.messages-composer .message-attach-button{width:33px;flex-basis:33px;height:36px}.messages-composer button.voice-record-button,.messages-composer button[type="submit"]{width:36px;flex-basis:36px;height:36px}}
+
+/* Keep attachment and voice controls square-cornered; message field and send stay unchanged. */
+.messages-composer .message-attach-button,
+.messages-composer .voice-record-button,
+.messages-composer .voice-stop-button{border-radius:9px!important}
