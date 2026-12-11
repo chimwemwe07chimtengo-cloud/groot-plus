@@ -1125,3 +1125,18 @@ body{font-size:16px}
 
 .message-meta .message-receipt-flash{color:#2875e8;font-size:9px;font-weight:700;animation:receipt-fade .5s ease both}
 @keyframes receipt-fade{0%{opacity:0}20%{opacity:1}100%{opacity:1}}
+
+
+/* Reply-to-message previews */
+.message-reply-quote{display:grid;gap:3px;width:100%;max-width:100%;padding:7px 10px;margin:0 0 5px;border:0;border-left:3px solid #7ea5f5;border-radius:7px;background:#edf3ff;text-align:left;color:#52627c;cursor:pointer}
+.message-reply-quote strong{font-size:9px;color:#2864e8}
+.message-reply-quote span{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.message-reply-composer-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 13px;border-top:1px solid var(--line,#e9edf4);background:#f3f6fc}
+.message-reply-composer-preview>div{display:grid;gap:3px;min-width:0;border-left:3px solid #2864e8;padding-left:9px}
+.message-reply-composer-preview strong{font-size:10px;color:#2864e8}
+.message-reply-composer-preview span{font-size:10px;color:#697991;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}
+.message-reply-composer-preview button{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#78869a}
+.dark-mode .message-reply-quote{background:#20334f;color:#d2def0}
+.dark-mode .message-reply-quote strong,.dark-mode .message-reply-composer-preview strong{color:#9bbaff}
+.dark-mode .message-reply-composer-preview{background:#152238;border-color:#2b3a52}
+.dark-mode .message-reply-composer-preview span{color:#a9b7cb}
