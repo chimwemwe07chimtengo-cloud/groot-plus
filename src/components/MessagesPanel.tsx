@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, MessageCircle, Mic, MoreHorizontal, Paperclip, Pencil, Reply, Search, Send, Square, Trash2, X } from "lucide-react";
+import { ArrowLeft, FileText, MessageCircle, Mic, MoreHorizontal, Paperclip, Pencil, Reply, Search, Send, Square, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
-  addMessageReaction, getMessageReactions, getMyConversations, getMessageMediaUrl, getVoiceMessageUrl, markConversationRead, removeMessageReaction, sendMediaMessage, sendMessage, sendVoiceMessage, subscribeToConversation,
+  addMessageReaction, getMessageReactions, getMyConversations, getMessageFileUrl, getMessageMediaUrl, getVoiceMessageUrl, markConversationRead, removeMessageReaction, sendDocumentMessage, sendMediaMessage, sendMessage, sendVoiceMessage, subscribeToConversation,
   type Conversation, type Message,
 } from "../lib/messaging";
 
@@ -98,6 +98,34 @@ function MessageMediaBubble({ message, onOpen }: { message: Message; onOpen: (ur
   return <div className="message-media-video-wrap">
     <video className="message-media-video" src={url} controls playsInline preload="metadata"/>
     <button type="button" className="message-media-open-button" onClick={() => onOpen(url)}>Open video</button>
+  </div>;
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(bytes >= 100 * 1024 * 1024 ? 0 : 1)} MB`;
+}
+
+function MessageFileBubble({ message }: { message: Message }) {
+  const [url, setUrl] = useState("");
+  const [fileError, setFileError] = useState("");
+  const name = message.file_name || message.body || "Shared document";
+
+  useEffect(() => {
+    let active = true;
+    if (!message.media_path) return;
+    void getMessageFileUrl(message.media_path, name).then((signedUrl) => {
+      if (active) setUrl(signedUrl);
+    }).catch((err) => {
+      if (active) setFileError(err instanceof Error ? err.message : "Document could not be loaded.");
+    });
+    return () => { active = false; };
+  }, [message.media_path, name]);
+
+  return <div className="message-file-card">
+    <span className="message-file-icon"><FileText size={22}/></span>
+    <span className="message-file-details"><strong title={name}>{name}</strong><small>{message.media_mime_type?.split("/").pop()?.toUpperCase() || "FILE"} · {formatFileSize(message.media_size_bytes ?? 0)}</small></span>
+    {url ? <a className="message-file-download" href={url} target="_blank" rel="noreferrer" aria-label={`Download ${name}`}>Download</a> : <small className="message-file-status">{fileError || "Preparing…"}</small>}
   </div>;
 }
 
@@ -265,13 +293,13 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     } finally { setBusy(false); }
   }
 
-  async function handleMediaSelection(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleAttachmentSelection(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !selectedId || busy) return;
     setBusy(true); setError("");
     try {
-      await sendMediaMessage(selectedId, file);
+      if (file.type.startsWith("image/") || file.type.startsWith("video/")) await sendMediaMessage(selectedId, file);\n      else await sendDocumentMessage(selectedId, file);
       await refreshMessages(selectedId);
       await refreshConversations();
     } catch (err) {
@@ -445,7 +473,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                         ? <div className={"message-bubble voice-message-bubble " + (mine ? "mine" : "theirs")}><VoiceMessageBubble message={message}/></div>
                         : message.message_type === "image" || message.message_type === "video"
                           ? <div className={"message-bubble message-media-bubble " + (mine ? "mine" : "theirs")}><MessageMediaBubble message={message} onOpen={(url) => setMediaViewer({ url, type: message.message_type as "image" | "video" })}/></div>
-                          : <div className={"message-bubble " + (mine ? "mine" : "theirs")}>{message.body}</div>}
+                          : message.message_type === "file"\n                          ? <div className={"message-bubble message-file-bubble " + (mine ? "mine" : "theirs")}><MessageFileBubble message={message}/></div>\n                          : <div className={"message-bubble " + (mine ? "mine" : "theirs")}>{message.body}</div> }
                     {reactions.filter((item) => item.message_id === message.id).length > 0 && <div className="message-reaction-chips">
                       {Array.from(new Set(reactions.filter((item) => item.message_id === message.id).map((item) => item.emoji))).map((emoji) => {
                         const group = reactions.filter((item) => item.message_id === message.id && item.emoji === emoji);
@@ -469,9 +497,9 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
           </div>
           {replyTarget && <div className="message-reply-composer-preview"><div><strong>Replying to {replyTarget.sender_id === userId ? "yourself" : displayName(otherPerson)}</strong><span>{replyTarget.deleted_at ? "This message was deleted" : replyTarget.message_type === "voice" ? "Voice message" : replyTarget.message_type === "image" ? "Photo" : replyTarget.message_type === "video" ? "Video" : replyTarget.body}</span></div><button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
           <form className="messages-composer" onSubmit={submitMessage}>
-            <input ref={fileInputRef} className="message-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onChange={handleMediaSelection} aria-label="Choose a photo or video"/>
+            <input ref={fileInputRef} className="message-media-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf" onChange={handleAttachmentSelection} aria-label="Choose a photo, video or document"/>
             {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
-            {!recording && <button type="button" className="message-attach-button" onClick={() => fileInputRef.current?.click()} disabled={busy} aria-label="Attach photo or video"><Paperclip size={17}/></button>}
+            {!recording && <button type="button" className="message-attach-button" onClick={() => fileInputRef.current?.click()} disabled={busy} aria-label="Attach photo, video or document"><Paperclip size={17}/></button>}
             {recording
               ? <button type="button" className="voice-stop-button" onClick={stopVoiceRecording} aria-label="Stop and send voice message"><Square size={16}/></button>
               : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
