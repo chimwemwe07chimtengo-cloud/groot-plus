@@ -299,7 +299,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     if (!file || !selectedId || busy) return;
     setBusy(true); setError("");
     try {
-      if (file.type.startsWith("image/") || file.type.startsWith("video/")) await sendMediaMessage(selectedId, file);\n      else await sendDocumentMessage(selectedId, file);
+      if (file.type.startsWith("image/") || file.type.startsWith("video/")) await sendMediaMessage(selectedId, file);
+      else await sendDocumentMessage(selectedId, file);
       await refreshMessages(selectedId);
       await refreshConversations();
     } catch (err) {
@@ -473,7 +474,9 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                         ? <div className={"message-bubble voice-message-bubble " + (mine ? "mine" : "theirs")}><VoiceMessageBubble message={message}/></div>
                         : message.message_type === "image" || message.message_type === "video"
                           ? <div className={"message-bubble message-media-bubble " + (mine ? "mine" : "theirs")}><MessageMediaBubble message={message} onOpen={(url) => setMediaViewer({ url, type: message.message_type as "image" | "video" })}/></div>
-                          : message.message_type === "file"\n                          ? <div className={"message-bubble message-file-bubble " + (mine ? "mine" : "theirs")}><MessageFileBubble message={message}/></div>\n                          : <div className={"message-bubble " + (mine ? "mine" : "theirs")}>{message.body}</div> }
+                          : message.message_type === "file"
+                          ? <div className={"message-bubble message-file-bubble " + (mine ? "mine" : "theirs")}><MessageFileBubble message={message}/></div>
+                          : <div className={"message-bubble " + (mine ? "mine" : "theirs")}>{message.body}</div> }
                     {reactions.filter((item) => item.message_id === message.id).length > 0 && <div className="message-reaction-chips">
                       {Array.from(new Set(reactions.filter((item) => item.message_id === message.id).map((item) => item.emoji))).map((emoji) => {
                         const group = reactions.filter((item) => item.message_id === message.id && item.emoji === emoji);
