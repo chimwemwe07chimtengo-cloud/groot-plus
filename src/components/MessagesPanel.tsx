@@ -106,7 +106,7 @@ function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(bytes >= 100 * 1024 * 1024 ? 0 : 1)} MB`;
 }
 
-function MessageFileBubble({ message }: { message: Message }) {
+function MessageFileBubble({ message, onPreview }: { message: Message; onPreview: (file: { url: string; name: string; mime: string }) => void }) {
   const [url, setUrl] = useState("");
   const [fileError, setFileError] = useState("");
   const name = message.file_name || message.body || "Shared document";
@@ -125,7 +125,7 @@ function MessageFileBubble({ message }: { message: Message }) {
   return <div className="message-file-card">
     <span className="message-file-icon"><FileText size={22}/></span>
     <span className="message-file-details"><strong title={name}>{name}</strong><small>{message.media_mime_type?.split("/").pop()?.toUpperCase() || "FILE"} · {formatFileSize(message.media_size_bytes ?? 0)}</small></span>
-    {url ? <a className="message-file-download" href={url} target="_blank" rel="noreferrer" aria-label={`Download ${name}`}>Download</a> : <small className="message-file-status">{fileError || "Preparing…"}</small>}
+    {url ? <span className="message-file-actions">{message.media_mime_type === "application/pdf" && <button type="button" className="message-file-preview" onClick={() => onPreview({ url, name, mime: message.media_mime_type || "application/octet-stream" })}>Preview</button>}<a className="message-file-download" href={url} target="_blank" rel="noreferrer" download={name} aria-label={`Download ${name}`}>Download</a></span> : <small className="message-file-status">{fileError || "Preparing…"}</small>}
   </div>;
 }
 
@@ -147,6 +147,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [replyTarget, setReplyTarget] = useState<Message | null>(null);
   const [recording, setRecording] = useState(false);
   const [mediaViewer, setMediaViewer] = useState<{ url: string; type: "image" | "video" } | null>(null);
+  const [documentViewer, setDocumentViewer] = useState<{ url: string; name: string; mime: string } | null>(null);
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const [reactions, setReactions] = useState<import("../lib/messaging").MessageReaction[]>([]);
@@ -474,7 +475,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                         : message.message_type === "image" || message.message_type === "video"
                           ? <div className={"message-bubble message-media-bubble " + (mine ? "mine" : "theirs")}><MessageMediaBubble message={message} onOpen={(url) => setMediaViewer({ url, type: message.message_type as "image" | "video" })}/></div>
                           : message.message_type === "file"
-                          ? <div className={"message-bubble message-file-bubble " + (mine ? "mine" : "theirs")}><MessageFileBubble message={message}/></div>
+                          ? <div className={"message-bubble message-file-bubble " + (mine ? "mine" : "theirs")}><MessageFileBubble message={message} onPreview={setDocumentViewer}/></div>
                           : <div className={"message-bubble " + (mine ? "mine" : "theirs")}>{message.body}</div> }
                     {reactions.filter((item) => item.message_id === message.id).length > 0 && <div className="message-reaction-chips">
                       {Array.from(new Set(reactions.filter((item) => item.message_id === message.id).map((item) => item.emoji))).map((emoji) => {
@@ -516,6 +517,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
               : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
             {!recording && <button type="submit" disabled={busy || (!draft.trim() && !selectedAttachment)} aria-label={selectedAttachment ? "Send attachment" : "Send message"}><Send size={17}/></button>}
           </form>
+          {documentViewer && <div className="message-document-viewer" role="dialog" aria-modal="true" aria-label={`Preview ${documentViewer.name}`} onClick={() => setDocumentViewer(null)}><header><strong title={documentViewer.name}>{documentViewer.name}</strong><a href={documentViewer.url} target="_blank" rel="noreferrer" download={documentViewer.name} onClick={(event) => event.stopPropagation()}>Download</a><button type="button" onClick={() => setDocumentViewer(null)} aria-label="Close document preview"><X size={21}/></button></header><iframe src={documentViewer.url} title={documentViewer.name} /></div>}
           {mediaViewer && <div className="message-media-lightbox" role="dialog" aria-modal="true" aria-label="Shared media viewer" onClick={() => setMediaViewer(null)}>
             <button type="button" className="message-media-close" onClick={() => setMediaViewer(null)} aria-label="Close media viewer"><X size={22}/></button>
             <div className="message-media-lightbox-content" onClick={(event) => event.stopPropagation()}>
