@@ -93,6 +93,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [revealedReadId, setRevealedReadId] = useState("");
   const [receiptFlash, setReceiptFlash] = useState<{ id: string; text: string } | null>(null);
   const [lastSeenPulse, setLastSeenPulse] = useState(true);
+  const receiptShownForConversationRef = useRef("");
   const recordingLimitRef = useRef<number | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingStartedRef = useRef(0);
@@ -164,12 +165,20 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   }, [selectedId, refreshMessages, refreshConversations]);
 
   useEffect(() => {
-    if (!selectedId || messages.length === 0) return;
+    if (!selectedId) {
+      receiptShownForConversationRef.current = "";
+      setReceiptFlash(null);
+      return;
+    }
+    if (messages.length === 0 || receiptShownForConversationRef.current === selectedId) return;
+
+    // Receipt animation is once per conversation opening, not on every message refresh.
+    receiptShownForConversationRef.current = selectedId;
     const newestMine = [...messages].reverse().find((message) => message.sender_id === userId && !message.deleted_at);
     if (!newestMine) return;
     const isSeen = otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(newestMine.created_at).getTime());
     setReceiptFlash({ id: newestMine.id, text: "Sent" });
-    const sentTimer = window.setTimeout(() => {
+    window.setTimeout(() => {
       if (isSeen) {
         setReceiptFlash({ id: newestMine.id, text: "Seen" });
         window.setTimeout(() => setReceiptFlash((current) => current?.id === newestMine.id ? null : current), 500);
@@ -177,7 +186,6 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
         setReceiptFlash((current) => current?.id === newestMine.id ? null : current);
       }
     }, 500);
-    return () => window.clearTimeout(sentTimer);
   }, [selectedId, messages, userId, otherMembers]);
 
   useEffect(() => {
