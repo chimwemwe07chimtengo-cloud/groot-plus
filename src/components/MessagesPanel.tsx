@@ -137,6 +137,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [draft, setDraft] = useState("");
   const [selectedAttachment, setSelectedAttachment] = useState<File | null>(null);
   const [search, setSearch] = useState("");
+  const [messageSearchOpen, setMessageSearchOpen] = useState(false);
+  const [messageSearch, setMessageSearch] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -415,6 +417,13 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
 
   const displayName = (person?: Person | null) =>
     person?.display_name || person?.username || "Grootplus member";
+  const visibleMessages = messageSearch.trim()
+    ? messages.filter((message) => {
+        const term = messageSearch.trim().toLocaleLowerCase();
+        const searchable = [message.body, message.file_name, message.message_type].filter(Boolean).join(" ").toLocaleLowerCase();
+        return searchable.includes(term);
+      })
+    : messages;
 
   return <section className="messages-card">
     {error && <div className="messages-error" role="alert">{error}</div>}
@@ -457,10 +466,12 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             <button className="messages-back" onClick={() => setSelectedId("")} aria-label="Back to chats"><ArrowLeft size={18}/></button>
             <PersonAvatar person={otherPerson} online={otherIsOnline}/>
             <div className="messages-thread-person"><strong>{selected.title || displayName(otherPerson)}</strong><span>{selected.is_group ? "Group conversation" : otherIsOnline ? "Active now" : lastSeenPulse ? "Offline" : `Last seen ${lastSeenLabel}`}</span></div>
+            <button className="messages-more" aria-label="Search this conversation" onClick={() => { setMessageSearchOpen((open) => !open); setMessageSearch(""); }}><Search size={18}/></button>
             <button className="messages-more" aria-label="Conversation options" onClick={() => setError("Conversation settings will be added in a later messaging update.")}><MoreHorizontal size={20}/></button>
           </header>
+          {messageSearchOpen && <div className="message-search-bar"><Search size={16}/><input autoFocus value={messageSearch} onChange={(event) => setMessageSearch(event.target.value)} placeholder="Search messages…" aria-label="Search messages"/><span>{messageSearch.trim() ? `${visibleMessages.length} found` : "In this chat"}</span><button type="button" onClick={() => { setMessageSearchOpen(false); setMessageSearch(""); }} aria-label="Close message search"><X size={16}/></button></div>}
           <div className="messages-thread-body">
-            {messages.map((message) => {
+            {visibleMessages.map((message) => {
               const mine = message.sender_id === userId;
               const quotedMessage = message.reply_to_message_id ? messages.find((item) => item.id === message.reply_to_message_id) : null;
               const canEdit = mine && !message.deleted_at && Date.now() - new Date(message.created_at).getTime() <= 15 * 60 * 1000;
@@ -496,7 +507,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                 </div>
               </div>;
             })}
-            {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}
+            {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}{messages.length > 0 && visibleMessages.length === 0 && <div className="messages-thread-empty"><Search size={24}/><strong>No matching messages</strong><span>Try another word or phrase.</span></div>}
           </div>
           {replyTarget && <div className="message-reply-composer-preview"><div><strong>Replying to {replyTarget.sender_id === userId ? "yourself" : displayName(otherPerson)}</strong><span>{replyTarget.deleted_at ? "This message was deleted" : replyTarget.message_type === "voice" ? "Voice message" : replyTarget.message_type === "image" ? "Photo" : replyTarget.message_type === "video" ? "Video" : replyTarget.body}</span></div><button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
           {selectedAttachment && <div className="message-attachment-preview">
