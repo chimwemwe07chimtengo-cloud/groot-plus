@@ -399,7 +399,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                   {actionId === message.id && !message.deleted_at && <div className="message-actions message-action-menu">
                     <div className="message-quick-reactions">{["❤️", "😂", "😮", "😢", "👍", "🔥"].map((emoji) => <button key={emoji} type="button" onClick={() => { void toggleReaction(message.id, emoji); setActionId(""); }}>{emoji}</button>)}</div>
                     <button onClick={() => { setReplyTarget(message); setActionId(""); }}><Reply size={13}/> Reply</button>
-                    {mine && canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>
+                    {mine && canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
                     {mine && <button onClick={() => void removeMessage(message)} disabled={busy}><Trash2 size={13}/> Delete</button>}
                     <button onClick={() => setActionId("")}>Close</button>
                   </div>}
