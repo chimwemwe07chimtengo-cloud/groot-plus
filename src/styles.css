@@ -1122,3 +1122,6 @@ body{font-size:16px}
 .dark-mode .message-action-menu{background:#182338;border-color:#34445e}
 .dark-mode .message-reaction-chips button{background:#20324c;border-color:#405574;color:#e8eef9}
 .dark-mode .message-reaction-chips button.mine{background:#294775;border-color:#668ed0}
+
+.message-meta .message-receipt-flash{color:#2875e8;font-size:9px;font-weight:700;animation:receipt-fade .5s ease both}
+@keyframes receipt-fade{0%{opacity:0}20%{opacity:1}100%{opacity:1}}
