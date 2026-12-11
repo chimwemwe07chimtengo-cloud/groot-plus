@@ -22,8 +22,10 @@ export type Message = {
   created_at: string;
   edited_at: string | null;
   deleted_at: string | null;
-  message_type?: "text" | "voice";
+  message_type?: "text" | "voice" | "image" | "video";
   media_path?: string | null;
+  media_mime_type?: string | null;
+  media_size_bytes?: number | null;
   duration_seconds?: number | null;
   reply_to_message_id?: string | null;
 };
@@ -64,7 +66,7 @@ export async function getMyConversations(): Promise<Conversation[]> {
   const ids = rows.map((conversation) => conversation.id);
   const { data: messages, error: messagesError } = await db
     .from("messages")
-    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds")
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes,duration_seconds")
     .in("conversation_id", ids)
     .order("created_at", { ascending: false });
 
@@ -94,7 +96,7 @@ export async function getConversationMessages(conversationId: string): Promise<M
   if (withReplies.error && (withReplies.error.code === "42703" || withReplies.error.code === "PGRST204")) {
     const fallback = await db
       .from("messages")
-      .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds")
+      .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes,duration_seconds")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (fallback.error) throw fallback.error;
@@ -162,13 +164,64 @@ export async function sendVoiceMessage(conversationId: string, audio: Blob, dura
     message_type: "voice",
     media_path: path,
     duration_seconds: durationSeconds,
-  }).select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds").single();
+  }).select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes,duration_seconds").single();
 
   if (error) {
     await db.storage.from("message-voice-notes").remove([path]);
     throw error;
   }
   return data as Message;
+}
+
+export async function sendMediaMessage(conversationId: string, file: File): Promise<Message> {
+  const db = client();
+  const { data: userData, error: userError } = await db.auth.getUser();
+  if (userError) throw userError;
+  if (!userData.user) throw new Error("Sign in before sharing media.");
+
+  const isImage = file.type.startsWith("image/");
+  const isVideo = file.type.startsWith("video/");
+  if (!isImage && !isVideo) throw new Error("Choose an image or video file.");
+  const maxBytes = isImage ? 10 * 1024 * 1024 : 50 * 1024 * 1024;
+  if (file.size > maxBytes) throw new Error(isImage ? "Images must be 10 MB or smaller." : "Videos must be 50 MB or smaller.");
+
+  const allowedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  const allowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
+  if (!(isImage ? allowedImageTypes : allowedVideoTypes).includes(file.type)) {
+    throw new Error("This image or video format is not supported. Use JPG, PNG, WebP, GIF, MP4, WebM or MOV.");
+  }
+
+  const extension = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : (isImage ? "jpg" : "mp4");
+  const path = `${conversationId}/${userData.user.id}/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await db.storage.from("message-media").upload(path, file, {
+    contentType: file.type,
+    cacheControl: "3600",
+    upsert: false,
+  });
+  if (uploadError) throw uploadError;
+
+  const messageType = isImage ? "image" : "video";
+  const { data, error } = await db.from("messages").insert({
+    conversation_id: conversationId,
+    sender_id: userData.user.id,
+    body: isImage ? "Photo" : "Video",
+    message_type: messageType,
+    media_path: path,
+    media_mime_type: file.type,
+    media_size_bytes: file.size,
+  }).select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes").single();
+
+  if (error) {
+    await db.storage.from("message-media").remove([path]);
+    throw error;
+  }
+  return data as Message;
+}
+
+export async function getMessageMediaUrl(path: string): Promise<string> {
+  const { data, error } = await client().storage.from("message-media").createSignedUrl(path, 60 * 60);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 export async function getVoiceMessageUrl(path: string): Promise<string> {
