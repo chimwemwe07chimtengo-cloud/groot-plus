@@ -3,7 +3,7 @@ import { ArrowLeft, Check, MessageCircle, Mic, MoreHorizontal, Pencil, Search, S
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
-  getMyConversations, getVoiceMessageUrl, markConversationRead, sendMessage, sendVoiceMessage, subscribeToConversation,
+  addMessageReaction, getMessageReactions, getMyConversations, getVoiceMessageUrl, markConversationRead, removeMessageReaction, sendMessage, sendVoiceMessage, subscribeToConversation,
   type Conversation, type Message,
 } from "../lib/messaging";
 
@@ -88,7 +88,11 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [editingId, setEditingId] = useState("");
   const [editDraft, setEditDraft] = useState("");
   const [recording, setRecording] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [reactions, setReactions] = useState<import("../lib/messaging").MessageReaction[]>([]);
+  const [revealedReadId, setRevealedReadId] = useState("");
+  const [transientStatus, setTransientStatus] = useState("");
+  const [lastSeenPulse, setLastSeenPulse] = useState(true);
+  const recordingLimitRef = useRef<number | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingStartedRef = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
@@ -100,6 +104,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   );
   const otherPerson = otherMembers[0]?.profile ?? null;
   const otherIsOnline = otherMembers.some((member) => onlineUserIds.includes(member.user_id));
+  const otherLastSeen = otherMembers.map((member) => member.last_read_at).filter(Boolean).sort().at(-1) ?? null;
+  const lastSeenLabel = otherLastSeen ? new Date(otherLastSeen).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Not available";
 
   const refreshConversations = useCallback(async () => {
     const rows = await getMyConversations();
@@ -110,6 +116,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const refreshMessages = useCallback(async (conversationId: string) => {
     const rows = await getConversationMessages(conversationId);
     setMessages(rows);
+    setReactions(await getMessageReactions(rows.map((row) => row.id)));
     await markConversationRead(conversationId);
   }, []);
 
@@ -133,6 +140,13 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     void start();
     return () => { active = false; };
   }, [refreshConversations]);
+
+  useEffect(() => {
+    if (!selectedId) { setMessages([]); return; }
+    setLastSeenPulse(true);
+    const pulse = window.setTimeout(() => setLastSeenPulse(false), 500);
+    return () => window.clearTimeout(pulse);
+  }, [selectedId]);
 
   useEffect(() => {
     if (!selectedId) { setMessages([]); return; }
@@ -216,15 +230,9 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     } finally { setBusy(false); }
   }
 
-  useEffect(() => {
-    if (!recording) return;
-    const timer = window.setInterval(() => {
-      const elapsed = Math.floor((Date.now() - recordingStartedRef.current) / 1000);
-      setRecordingSeconds(Math.min(elapsed, 600));
-      if (elapsed >= 600 && recorderRef.current?.state === "recording") recorderRef.current.stop();
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [recording]);
+  useEffect(() => () => {
+    if (recordingLimitRef.current !== null) window.clearTimeout(recordingLimitRef.current);
+  }, []);
 
   async function startVoiceRecording() {
     if (!selectedId || busy || recording) return;
@@ -246,7 +254,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
         streamRef.current = null;
         recorderRef.current = null;
         setRecording(false);
-        setRecordingSeconds(0);
+        if (recordingLimitRef.current !== null) window.clearTimeout(recordingLimitRef.current);
+        recordingLimitRef.current = null;
         if (audio.size === 0) return;
         setBusy(true);
         try {
@@ -262,9 +271,11 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
       recorder.onerror = () => setError("Recording encountered a problem. Please try again.");
       recorderRef.current = recorder;
       recordingStartedRef.current = Date.now();
-      setRecordingSeconds(0);
       setRecording(true);
       recorder.start();
+      recordingLimitRef.current = window.setTimeout(() => {
+        if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      }, 600_000);
     } catch (err) {
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -274,6 +285,21 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
 
   function stopVoiceRecording() {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+  }
+
+  async function toggleReaction(messageId: string, emoji: string) {
+    try {
+      const existing = reactions.some((item) => item.message_id === messageId && item.user_id === userId && item.emoji === emoji);
+      if (existing) await removeMessageReaction(messageId, emoji);
+      else await addMessageReaction(messageId, emoji);
+      setReactions(await getMessageReactions(messages.map((item) => item.id)));
+    } catch (err) { setError(err instanceof Error ? err.message : "Reaction could not be saved."); }
+  }
+
+  function revealReadStatus(message: Message) {
+    if (message.sender_id !== userId) return;
+    setRevealedReadId(message.id);
+    window.setTimeout(() => setRevealedReadId((current) => current === message.id ? "" : current), 2500);
   }
 
   useEffect(() => () => {
@@ -327,7 +353,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
           <header className="messages-thread-header">
             <button className="messages-back" onClick={() => setSelectedId("")} aria-label="Back to chats"><ArrowLeft size={18}/></button>
             <PersonAvatar person={otherPerson} online={otherIsOnline}/>
-            <div className="messages-thread-person"><strong>{selected.title || displayName(otherPerson)}</strong><span>{selected.is_group ? "Group conversation" : otherIsOnline ? "Active now" : "Offline"}</span></div>
+            <div className="messages-thread-person"><strong>{selected.title || displayName(otherPerson)}</strong><span>{selected.is_group ? "Group conversation" : otherIsOnline ? "Active now" : lastSeenPulse ? "Offline" : `Last seen ${lastSeenLabel}`}</span></div>
             <button className="messages-more" aria-label="Conversation options" onClick={() => setError("Conversation settings will be added in a later messaging update.")}><MoreHorizontal size={20}/></button>
           </header>
           <div className="messages-thread-body">
@@ -336,15 +362,23 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
               const canEdit = mine && !message.deleted_at && Date.now() - new Date(message.created_at).getTime() <= 15 * 60 * 1000;
               return <div key={message.id} className={"message-row" + (mine ? " mine" : "")}>
                 <div className="message-bubble-wrap">
-                  {message.message_type === "voice" && !message.deleted_at
-                    ? <div className={"message-bubble voice-message-bubble" + (mine ? " mine" : " theirs")}><VoiceMessageBubble message={message}/></div>
-                    : <button className={"message-bubble" + (mine ? " mine" : " theirs") + (message.deleted_at ? " deleted" : "")} onClick={() => setActionId(actionId === message.id ? "" : message.id)} disabled={!!message.deleted_at}>
-                        {message.deleted_at ? <em>This message was deleted</em> : message.body}
-                      </button>}
-                  <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && (otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) ? <span className="message-receipt-seen">Seen</span> : <Check className="message-receipt-sent" size={13} aria-label="Sent"/>)}</div>
-                  {actionId === message.id && mine && !message.deleted_at && <div className="message-actions">
-                    {canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
-                    <button onClick={() => void removeMessage(message)} disabled={busy}><Trash2 size={13}/> Delete</button>
+                  <div className="message-press-area" onClick={() => revealReadStatus(message)} onContextMenu={(event) => { event.preventDefault(); setActionId(actionId === message.id ? "" : message.id); }}>
+                    {message.message_type === "voice" && !message.deleted_at
+                      ? <div className={"message-bubble voice-message-bubble " + (mine ? "mine" : "theirs")}><VoiceMessageBubble message={message}/></div>
+                      : <div className={"message-bubble " + (mine ? "mine" : "theirs") + (message.deleted_at ? " deleted" : "")}>{message.deleted_at ? <em>This message was deleted</em> : message.body}</div>}
+                    {reactions.filter((item) => item.message_id === message.id).length > 0 && <div className="message-reaction-chips">
+                      {Array.from(new Set(reactions.filter((item) => item.message_id === message.id).map((item) => item.emoji))).map((emoji) => {
+                        const group = reactions.filter((item) => item.message_id === message.id && item.emoji === emoji);
+                        return <button key={emoji} type="button" onClick={(event) => { event.stopPropagation(); void toggleReaction(message.id, emoji); }} className={group.some((item) => item.user_id === userId) ? "mine" : ""}>{emoji} {group.length > 1 ? group.length : ""}</button>;
+                      })}
+                    </div>}
+                  </div>
+                  <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && revealedReadId === message.id && otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) && <span className="message-receipt-seen">Seen</span>}</div>
+                  {actionId === message.id && !message.deleted_at && <div className="message-actions message-action-menu">
+                    <div className="message-quick-reactions">{["❤️", "😂", "😮", "😢", "👍", "🔥"].map((emoji) => <button key={emoji} type="button" onClick={() => { void toggleReaction(message.id, emoji); setActionId(""); }}>{emoji}</button>)}</div>
+                    {mine && canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
+                    {mine && <button onClick={() => void removeMessage(message)} disabled={busy}><Trash2 size={13}/> Delete</button>}
+                    <button onClick={() => setActionId("")}>Close</button>
                   </div>}
                   {editingId === message.id && <div className="message-edit-row"><input value={editDraft} onChange={(event) => setEditDraft(event.target.value)} maxLength={10000} aria-label="Edit message"/><button onClick={() => void saveEdit(message)} disabled={busy || !editDraft.trim()}>Save</button><button className="cancel" onClick={() => setEditingId("")}>Cancel</button></div>}
                 </div>
@@ -353,7 +387,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}
           </div>
           <form className="messages-composer" onSubmit={submitMessage}>
-            {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording {formatDuration(recordingSeconds)} / 10:00</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
+            {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
             {recording
               ? <button type="button" className="voice-stop-button" onClick={stopVoiceRecording} aria-label="Stop and send voice message"><Square size={16}/></button>
               : <button type="button" className="voice-record-button" onClick={() => void startVoiceRecording()} disabled={busy} aria-label="Record voice message"><Mic size={17}/></button>}
