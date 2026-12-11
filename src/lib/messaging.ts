@@ -66,7 +66,7 @@ export async function getMyConversations(): Promise<Conversation[]> {
   const ids = rows.map((conversation) => conversation.id);
   const { data: messages, error: messagesError } = await db
     .from("messages")
-    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes,duration_seconds")
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds")
     .in("conversation_id", ids)
     .order("created_at", { ascending: false });
 
@@ -96,7 +96,7 @@ export async function getConversationMessages(conversationId: string): Promise<M
   if (withReplies.error && (withReplies.error.code === "42703" || withReplies.error.code === "PGRST204")) {
     const fallback = await db
       .from("messages")
-      .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes,duration_seconds")
+      .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (fallback.error) throw fallback.error;
@@ -164,7 +164,7 @@ export async function sendVoiceMessage(conversationId: string, audio: Blob, dura
     message_type: "voice",
     media_path: path,
     duration_seconds: durationSeconds,
-  }).select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes,duration_seconds").single();
+  }).select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds").single();
 
   if (error) {
     await db.storage.from("message-voice-notes").remove([path]);
