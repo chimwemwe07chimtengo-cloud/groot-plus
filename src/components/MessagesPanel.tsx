@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, MessageCircle, Mic, MoreHorizontal, Pencil, Search, Send, Square, Trash2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, Mic, MoreHorizontal, Pencil, Reply, Search, Send, Square, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   createConversation, deleteMessage, editMessage, getConversationMessages,
@@ -87,6 +87,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
   const [actionId, setActionId] = useState("");
   const [editingId, setEditingId] = useState("");
   const [editDraft, setEditDraft] = useState("");
+  const [replyTarget, setReplyTarget] = useState<Message | null>(null);
   const [recording, setRecording] = useState(false);
   const [reactions, setReactions] = useState<import("../lib/messaging").MessageReaction[]>([]);
   const [revealedReadId, setRevealedReadId] = useState("");
@@ -216,8 +217,9 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
     if (!draft.trim() || !selectedId || busy) return;
     setBusy(true); setError("");
     try {
-      await sendMessage(selectedId, draft.trim());
+      await sendMessage(selectedId, draft.trim(), replyTarget?.id ?? null);
       setDraft("");
+      setReplyTarget(null);
       await refreshMessages(selectedId);
       await refreshConversations();
     } catch (err) {
@@ -377,10 +379,12 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
           <div className="messages-thread-body">
             {messages.map((message) => {
               const mine = message.sender_id === userId;
+              const quotedMessage = message.reply_to_message_id ? messages.find((item) => item.id === message.reply_to_message_id) : null;
               const canEdit = mine && !message.deleted_at && Date.now() - new Date(message.created_at).getTime() <= 15 * 60 * 1000;
-              return <div key={message.id} className={"message-row" + (mine ? " mine" : "")}>
+              return <div key={message.id} id={`message-${message.id}`} className={"message-row" + (mine ? " mine" : "")}>
                 <div className="message-bubble-wrap">
                   <div className="message-press-area" onClick={() => revealReadStatus(message)} onContextMenu={(event) => { event.preventDefault(); setActionId(actionId === message.id ? "" : message.id); }}>
+                    {quotedMessage && <button type="button" className="message-reply-quote" onClick={(event) => { event.stopPropagation(); document.getElementById(`message-${quotedMessage.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><strong>{quotedMessage.sender_id === userId ? "You" : displayName(otherPerson)}</strong><span>{quotedMessage.deleted_at ? "This message was deleted" : quotedMessage.message_type === "voice" ? "Voice message" : quotedMessage.body}</span></button>}
                     {message.message_type === "voice" && !message.deleted_at
                       ? <div className={"message-bubble voice-message-bubble " + (mine ? "mine" : "theirs")}><VoiceMessageBubble message={message}/></div>
                       : <div className={"message-bubble " + (mine ? "mine" : "theirs") + (message.deleted_at ? " deleted" : "")}>{message.deleted_at ? <em>This message was deleted</em> : message.body}</div>}
@@ -394,7 +398,8 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
                   <div className="message-meta"><time>{shortTime(message.created_at)}</time>{message.edited_at && <span>Edited</span>}{mine && revealedReadId === message.id && otherMembers.length > 0 && otherMembers.every((member) => member.last_read_at && new Date(member.last_read_at).getTime() >= new Date(message.created_at).getTime()) && <span className="message-receipt-seen">Seen</span>}{mine && receiptFlash?.id === message.id && <span className="message-receipt-flash">{receiptFlash.text}</span>}</div>
                   {actionId === message.id && !message.deleted_at && <div className="message-actions message-action-menu">
                     <div className="message-quick-reactions">{["❤️", "😂", "😮", "😢", "👍", "🔥"].map((emoji) => <button key={emoji} type="button" onClick={() => { void toggleReaction(message.id, emoji); setActionId(""); }}>{emoji}</button>)}</div>
-                    {mine && canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>}
+                    <button onClick={() => { setReplyTarget(message); setActionId(""); }}><Reply size={13}/> Reply</button>
+                    {mine && canEdit && <button onClick={() => { setEditingId(message.id); setEditDraft(message.body); setActionId(""); }}><Pencil size={13}/> Edit</button>
                     {mine && <button onClick={() => void removeMessage(message)} disabled={busy}><Trash2 size={13}/> Delete</button>}
                     <button onClick={() => setActionId("")}>Close</button>
                   </div>}
@@ -404,6 +409,7 @@ export default function MessagesPanel({ onlineUserIds }: MessagesPanelProps) {
             })}
             {messages.length === 0 && <div className="messages-thread-empty"><MessageCircle size={28}/><strong>This is the beginning of your conversation</strong><span>Send a message to get things started.</span></div>}
           </div>
+          {replyTarget && <div className="message-reply-composer-preview"><div><strong>Replying to {replyTarget.sender_id === userId ? "yourself" : displayName(otherPerson)}</strong><span>{replyTarget.deleted_at ? "This message was deleted" : replyTarget.message_type === "voice" ? "Voice message" : replyTarget.body}</span></div><button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
           <form className="messages-composer" onSubmit={submitMessage}>
             {recording ? <div className="voice-recording-status"><span className="voice-recording-dot"/> Recording…</div> : <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} placeholder="Write a message…" aria-label="Write a message" disabled={busy}/>}
             {recording
