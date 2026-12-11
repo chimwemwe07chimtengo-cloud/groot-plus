@@ -199,14 +199,17 @@ async function uploadResumable(bucket: string, path: string, file: File): Promis
   if (error) throw error;
   const accessToken = data.session?.access_token;
   if (!accessToken) throw new Error("Your session expired. Sign in again before uploading.");
+  const sessionToken: string = accessToken;
+  const apiKey: string = supabaseAnonKey;
+  const endpoint: string = `${supabaseUrl}/storage/v1/upload/resumable`;
 
   await new Promise<void>((resolve, reject) => {
     const upload = new tus.Upload(file, {
-      endpoint: `${supabaseUrl}/storage/v1/upload/resumable`,
+      endpoint,
       retryDelays: [0, 3000, 5000, 10000, 20000],
       headers: {
-        authorization: `Bearer ${accessToken}`,
-        apikey: supabaseAnonKey,
+        authorization: `Bearer ${sessionToken}`,
+        apikey: apiKey,
       },
       metadata: {
         bucketName: bucket,
