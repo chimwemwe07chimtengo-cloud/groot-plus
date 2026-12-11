@@ -90,7 +90,7 @@ export async function getConversationMessages(conversationId: string): Promise<M
   const db = client();
   const withReplies = await db
     .from("messages")
-    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,duration_seconds,reply_to_message_id")
+    .select("id,conversation_id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_mime_type,media_size_bytes,file_name,duration_seconds,reply_to_message_id")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true });
 
